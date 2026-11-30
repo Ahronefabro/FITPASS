@@ -285,7 +285,7 @@ class StaffPortalTest extends TestCase
         // Anyone can open it; the way out is the sign-in.
         $this->get('/')
             ->assertOk()
-            ->assertSee('Member QR Scanner')
+            ->assertSee('QR Check-in Scanner')
             ->assertSee(json_encode(route('scan.record')), false)
             // A profile icon that leads to the sign-in.
             ->assertSee('class="profile-btn" href="'.route('login').'"', false)
