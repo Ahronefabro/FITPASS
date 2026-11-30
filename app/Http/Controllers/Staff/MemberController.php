@@ -139,6 +139,40 @@ class MemberController extends Controller
         return back()->with('status', "{$member->name} is now an active member");
     }
 
+    /**
+     * Another month paid at the desk: the payment goes on record and the
+     * membership is extended. The member keeps the same QR code.
+     */
+    public function renew(Request $request, Member $member)
+    {
+        $data = $request->validate(['method' => ['required', Rule::in(Payment::METHODS)]]);
+
+        DB::transaction(function () use ($member, $data) {
+            $member->renew();
+
+            Payment::create([
+                'member_id' => $member->id,
+                'name' => $member->name,
+                'paid_on' => today(),
+                'kind' => 'Monthly',
+                'amount' => $member->amount,
+                'method' => $data['method'],
+            ]);
+        });
+
+        $until = $member->expires_at->format('F j, Y');
+
+        AuditLog::record("renewed {$member->name}'s membership until {$until}");
+        StaffNotification::create([
+            'title' => 'Membership renewed',
+            'body' => "{$member->name} renewed with {$request->user()->name} and is now an active {$member->plan} member until {$until}.",
+            'kind' => 'Manual',
+            'level' => 'success',
+        ]);
+
+        return back()->with('status', "{$member->name} renewed until {$until}");
+    }
+
     public function reject(int $pending)
     {
         $member = Member::pending()->findOrFail($pending);

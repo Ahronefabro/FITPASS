@@ -112,6 +112,7 @@ Route::prefix('staff')->name('staff.')->group(function () {
         Route::post('/members', [StaffMemberController::class, 'store'])->name('members.store');
         Route::patch('/members/{member}', [StaffMemberController::class, 'update'])->name('members.update');
         Route::delete('/members/{member}', [StaffMemberController::class, 'destroy'])->name('members.destroy');
+        Route::post('/members/{member}/renew', [StaffMemberController::class, 'renew'])->name('members.renew');
         Route::post('/members/{pending}/approve', [StaffMemberController::class, 'approve'])->name('members.approve');
         Route::delete('/members/{pending}/reject', [StaffMemberController::class, 'reject'])->name('members.reject');
 

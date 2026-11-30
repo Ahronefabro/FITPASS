@@ -417,6 +417,65 @@ class StaffPortalTest extends TestCase
         $this->assertSame(0, Member::count());
     }
 
+    public function test_renewing_an_expired_member_runs_a_month_from_today_and_keeps_the_qr_code(): void
+    {
+        $member = $this->member(['expires_at' => today()->subDays(5)]);
+        $code = $member->qr_code;
+
+        $this->actingAs($this->staff())
+            ->post(route('staff.members.renew', $member), ['method' => 'Gcash'])
+            ->assertSessionHas('status');
+
+        $member->refresh();
+        $this->assertTrue($member->expires_at->isSameDay(today()->addMonth()));
+        $this->assertSame($code, $member->qr_code);
+        $this->assertSame('Active', $member->status);
+
+        $payment = Payment::sole();
+        $this->assertSame($member->id, $payment->member_id);
+        $this->assertSame('Monthly', $payment->kind);
+        $this->assertSame('Gcash', $payment->method);
+        $this->assertEquals(1000, $payment->amount);
+        $this->assertSame(1, StaffNotification::where('title', 'Membership renewed')->count());
+
+        // The same code checks them in again straight away.
+        $this->postJson(route('scan.record'), ['code' => $code])
+            ->assertOk()
+            ->assertJson(['action' => 'Check In']);
+    }
+
+    public function test_renewing_early_keeps_the_days_already_paid_for(): void
+    {
+        $member = $this->member(['expires_at' => today()->addDays(3)]);
+
+        $this->actingAs($this->staff())
+            ->post(route('staff.members.renew', $member), ['method' => 'Cash'])
+            ->assertSessionHas('status');
+
+        $this->assertTrue($member->fresh()->expires_at->isSameDay(today()->addDays(3)->addMonth()));
+    }
+
+    public function test_a_renewal_needs_a_known_payment_method(): void
+    {
+        $member = $this->member(['expires_at' => today()->subDay()]);
+
+        $this->actingAs($this->staff())
+            ->post(route('staff.members.renew', $member), ['method' => 'Bitcoin'])
+            ->assertSessionHasErrors('method');
+
+        $this->assertSame(0, Payment::count());
+        $this->assertTrue($member->fresh()->expires_at->isSameDay(today()->subDay()));
+    }
+
+    public function test_the_members_page_shows_a_renew_button(): void
+    {
+        $this->member();
+
+        $this->actingAs($this->staff());
+        $this->get(route('staff.members'))->assertOk()->assertSee('data-open="renew-member"', false);
+        $this->get(route('staff.members', ['view' => 'grid']))->assertOk()->assertSee('data-open="renew-member"', false);
+    }
+
     public function test_staff_can_record_a_members_payment_and_a_walk_in(): void
     {
         $member = $this->member();

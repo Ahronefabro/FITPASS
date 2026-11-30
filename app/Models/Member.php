@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
@@ -111,6 +112,30 @@ class Member extends Authenticatable
             'amount' => Plan::priceOf($this->plan),
             'joined_at' => today(),
             'expires_at' => today()->addMonth(),
+        ]);
+    }
+
+    /**
+     * The day a renewal paid today would run to: a month past the current end
+     * while it is still running, so days already paid for are kept, or a month
+     * from today once it has run out.
+     */
+    public function renewedUntil(): Carbon
+    {
+        $from = $this->expires_at->gte(today()) ? $this->expires_at : today();
+
+        return $from->copy()->addMonth();
+    }
+
+    /**
+     * Another month paid for. The QR code stays the same, so the member can
+     * scan in again straight away.
+     */
+    public function renew(): void
+    {
+        $this->update([
+            'amount' => Plan::priceOf($this->plan),
+            'expires_at' => $this->renewedUntil(),
         ]);
     }
 

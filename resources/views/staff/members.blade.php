@@ -99,6 +99,7 @@
                                 data-code="{{ $member->qr_code }}">
                                 <span class="material-symbols-outlined">qr_code_2</span>
                             </button>
+                            @include('staff.partials.renew-button')
                             <button class="icon-btn" title="Edit" data-open="edit-member"
                                 data-id="{{ $member->id }}"
                                 data-name="{{ $member->name }}"
@@ -144,6 +145,7 @@
                                     data-code="{{ $member->qr_code }}">
                                     <span class="material-symbols-outlined">qr_code_2</span>
                                 </button>
+                                @include('staff.partials.renew-button')
                                 <button class="icon-btn" title="Edit" data-open="edit-member"
                                     data-id="{{ $member->id }}"
                                     data-name="{{ $member->name }}"
@@ -224,6 +226,35 @@
         </div>
     </dialog>
 
+    {{-- Filled from the row's renew button, so one dialog serves every row. --}}
+    <dialog id="renew-member">
+        <h2>RENEW MEMBERSHIP</h2>
+        <form method="POST" action="">
+            @csrf
+            <p class="renew-who"><b id="renew-name"></b><small id="renew-plan" class="grey"></small></p>
+
+            <dl class="renew-dates">
+                <div><dt>Current end</dt><dd id="renew-expires"></dd></div>
+                <div><dt>New end</dt><dd id="renew-until" class="green"></dd></div>
+                <div><dt>Amount</dt><dd id="renew-amount"></dd></div>
+            </dl>
+
+            <label>Payment method
+                <select name="method" required>
+                    @foreach ($methods as $method)
+                        <option value="{{ $method }}">{{ $method }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <p class="grey renew-note">The member keeps the same QR code and can scan in right away.</p>
+
+            <div class="actions">
+                <button type="button" class="btn" data-close>Cancel</button>
+                <button class="btn primary">CONFIRM RENEWAL</button>
+            </div>
+        </form>
+    </dialog>
+
     <dialog id="edit-member" @if (old('editing')) data-reopen @endif>
         <h2>EDIT MEMBER</h2>
         <form method="POST" action="{{ route('staff.members.update', old('editing') ?: 0) }}">
@@ -295,6 +326,17 @@
         .tile__actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
         .tile__actions form { margin: 0; }
 
+        /* Renew dialog */
+        .renew-who { display: flex; flex-direction: column; gap: 2px; margin: 0 0 14px; }
+        .renew-who b { color: #fff; font-size: 16px; }
+        .renew-dates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 16px; }
+        .renew-dates div { padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); }
+        .renew-dates dt { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8b93a1; }
+        .renew-dates dd { margin: 0; font-size: 14px; font-weight: 700; color: #e5e7eb; }
+        .renew-dates dd.green { color: #22c55e; }
+        .renew-note { margin: 8px 0 0; font-size: 12px; }
+        @media (max-width: 480px) { .renew-dates { grid-template-columns: 1fr; } }
+
         /* Pagination */
         .member-list .pager { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
         .member-list .pager__info { font-size: 14px; color: #8b93a1; }
@@ -363,6 +405,22 @@
 
         img.onload = () => { win.print(); win.close(); };
         img.src = src;
+    });
+
+    // The renew dialog, likewise, is filled from the row's renew button.
+    const renewAction = @json(route('staff.members.renew', ':id'));
+
+    document.addEventListener('click', e => {
+        const button = e.target.closest('[data-open="renew-member"]');
+        if (!button) return;
+
+        const {id, name, plan, expires, until, amount} = button.dataset;
+        document.querySelector('#renew-member form').action = renewAction.replace(':id', id);
+        document.getElementById('renew-name').textContent = name;
+        document.getElementById('renew-plan').textContent = plan + ' plan';
+        document.getElementById('renew-expires').textContent = expires;
+        document.getElementById('renew-until').textContent = until;
+        document.getElementById('renew-amount').textContent = amount;
     });
 
     // The edit dialog is filled from the row's button, so one dialog serves every row.
