@@ -262,8 +262,12 @@ class DashboardController extends Controller
 
     public function auditLogs(Request $request)
     {
+        // Reports used to be a tab on this page; old links still land there.
+        if ($request->query('tab') === 'reports') {
+            return redirect()->route('reports');
+        }
+
         return view('owner.audit', [
-            'tab' => $request->query('tab') === 'reports' ? 'reports' : 'logs',
             'logs' => AuditLog::latest()->simplePaginate(10),
         ]);
     }

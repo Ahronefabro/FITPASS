@@ -123,7 +123,7 @@ class PortalAccessTest extends TestCase
     {
         $this->actingAs($this->account('Staff'));
 
-        foreach (['overview', 'analytics', 'audit-logs', 'members.index', 'staff.index'] as $page) {
+        foreach (['overview', 'analytics', 'reports', 'audit-logs', 'members.index', 'staff.index'] as $page) {
             $this->get(route($page))->assertRedirect(route('staff.dashboard'));
         }
     }

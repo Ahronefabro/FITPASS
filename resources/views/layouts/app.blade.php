@@ -5,6 +5,7 @@
         ['members.index', 'group', 'Members'],
         ['staff.index', 'assignment_ind', 'Staff Management'],
         ['checkins.index', 'how_to_reg', 'Attendance'],
+        ['reports', 'bar_chart', 'Reports'],
         ['audit-logs', 'description', 'Audit Logs'],
         ['notifications', 'notifications', 'Notifications'],
     ];

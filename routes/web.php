@@ -8,6 +8,7 @@ use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MemberPasswordResetController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PlanController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ScannerController;
 use App\Http\Controllers\Staff\CheckInController as StaffCheckInController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
@@ -75,6 +76,8 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'portal:owner'])->group(function () {
     Route::get('/overview', [DashboardController::class, 'overview'])->name('overview');
     Route::get('/analytics', [DashboardController::class, 'analytics'])->name('analytics');
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports');
+    Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
     Route::get('/audit-logs', [DashboardController::class, 'auditLogs'])->name('audit-logs');
 
     Route::get('/members', [MemberController::class, 'index'])->name('members.index');

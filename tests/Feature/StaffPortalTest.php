@@ -371,6 +371,40 @@ class StaffPortalTest extends TestCase
         $this->assertSame('danger', $note->level);
     }
 
+    public function test_the_owner_reports_show_sales_for_the_chosen_period(): void
+    {
+        $member = $this->member(['plan' => 'Student']);
+        Payment::create(['member_id' => $member->id, 'name' => $member->name, 'paid_on' => today(), 'kind' => 'Monthly', 'amount' => 800, 'method' => 'Gcash']);
+        Payment::create(['name' => 'Walk In Guest', 'paid_on' => today(), 'kind' => 'Walk-in', 'amount' => 100, 'method' => 'Cash']);
+        Payment::create(['name' => 'Old Payer', 'paid_on' => today()->subYears(2), 'kind' => 'Walk-in', 'amount' => 80, 'method' => 'Cash']);
+
+        $this->actingAs($this->owner());
+
+        // Its own page in the sidebar, apart from the audit logs.
+        $this->get(route('overview'))->assertSee(route('reports'))->assertSee(route('audit-logs'));
+        $this->get(route('audit-logs'))->assertOk()->assertDontSee('Download Sales CSV');
+        $this->get(route('audit-logs', ['tab' => 'reports']))->assertRedirect(route('reports'));
+
+        $this->get(route('reports'))->assertOk()
+            ->assertSee('₱900.00')        // total this month
+            ->assertSee('₱800.00')        // memberships
+            ->assertSee('₱100.00')        // walk-ins
+            ->assertSee('Jaspher Sibayan')
+            ->assertSee('Walk In Guest')
+            ->assertDontSee('Old Payer');
+
+        $this->get(route('reports', ['period' => 'all']))->assertOk()->assertSee('₱980.00')->assertSee('Old Payer');
+
+        $csv = $this->get(route('reports.export', ['period' => 'month']))->assertOk()->streamedContent();
+        $this->assertStringContainsString('"Jaspher Sibayan",Monthly,Student,Gcash,800.00', $csv);
+        $this->assertStringNotContainsString('Old Payer', $csv);
+    }
+
+    public function test_staff_cannot_open_the_reports(): void
+    {
+        $this->actingAs($this->staff())->get(route('reports'))->assertRedirect(route('staff.dashboard'));
+    }
+
     public function test_members_can_be_filtered_to_the_expired_in_both_portals(): void
     {
         $this->member(['name' => 'Still Paying']);
