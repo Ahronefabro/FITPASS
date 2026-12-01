@@ -252,6 +252,155 @@ class StaffPortalTest extends TestCase
         $this->assertSame(2, CheckIn::count());
     }
 
+    public function test_a_first_qr_check_in_notifies_the_staff(): void
+    {
+        $member = $this->member();
+
+        $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk();
+
+        $note = StaffNotification::sole();
+        $this->assertSame('New member checked in for the first time', $note->title);
+        $this->assertSame('QR-code', $note->kind);
+        $this->assertStringContainsString('Jaspher Sibayan', $note->body);
+    }
+
+    public function test_checking_in_twice_within_five_minutes_is_flagged(): void
+    {
+        $member = $this->member();
+
+        // In, out, and in again straight away.
+        foreach (range(1, 3) as $scan) {
+            $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk();
+        }
+
+        $this->assertSame(2, StaffNotification::count());
+        $this->assertTrue(StaffNotification::where('title', 'Unusual check-in pattern')->where('kind', 'QR-code')->exists());
+
+        // A visit after a proper gap is not flagged.
+        CheckIn::query()->update(['time_in' => now()->subHour()]);
+        $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk(); // out
+        $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk(); // in
+
+        $this->assertSame(2, StaffNotification::count());
+    }
+
+    public function test_a_manual_check_in_is_filed_under_manual(): void
+    {
+        $member = $this->member();
+
+        $this->actingAs($this->staff())
+            ->post(route('staff.checkins.store'), ['member_id' => $member->id, 'action' => 'Check In']);
+
+        $this->assertSame('Manual', StaffNotification::sole()->kind);
+    }
+
+    public function test_every_manual_time_in_and_out_shows_under_manual(): void
+    {
+        $member = $this->member();
+        $this->actingAs($this->staff());
+
+        // A member's first visit, then a time out, then a later visit.
+        $this->post(route('staff.manual-time.store'), ['member_id' => $member->id, 'action' => 'Check In']);
+        $this->post(route('staff.manual-time.store'), ['member_id' => $member->id, 'action' => 'Check Out']);
+        CheckIn::query()->update(['time_in' => now()->subHour()]);
+        $this->post(route('staff.manual-time.store'), ['member_id' => $member->id, 'action' => 'Check In']);
+
+        // A walk-in, in and out.
+        $this->post(route('staff.manual-time.store'), [
+            'guest_name' => 'Juan Cruz', 'action' => 'Check In',
+            'walk_in_type' => 'regular', 'payment_confirmed' => 1, 'payment_method' => 'Cash',
+        ]);
+        $this->post(route('staff.manual-time.store'), ['guest_name' => 'Juan Cruz', 'action' => 'Check Out']);
+
+        $this->assertSame(
+            ['New member checked in for the first time', 'Manual time out', 'Manual time in', 'Walk-in timed in', 'Manual time out'],
+            StaffNotification::orderBy('id')->pluck('title')->all(),
+        );
+        $this->assertSame(5, StaffNotification::where('kind', 'Manual')->count());
+        $this->assertStringContainsString('Front Desk Staff', StaffNotification::where('title', 'Walk-in timed in')->sole()->body);
+
+        $this->get(route('staff.notifications', ['filter' => 'Manual']))->assertOk()
+            ->assertSee('Walk-in Juan Cruz was timed in');
+    }
+
+    public function test_an_expired_member_timed_in_by_hand_is_flagged(): void
+    {
+        $member = $this->member(['expires_at' => today()->subDay()]);
+
+        $this->actingAs($this->staff())
+            ->post(route('staff.manual-time.store'), ['member_id' => $member->id, 'action' => 'Check In']);
+
+        $note = StaffNotification::sole();
+        $this->assertSame('Expired member timed in', $note->title);
+        $this->assertSame('Manual', $note->kind);
+        $this->assertSame('danger', $note->level);
+    }
+
+    public function test_member_news_is_filed_under_members_not_manual(): void
+    {
+        StaffNotification::create(['title' => 'New app sign-up', 'body' => 'Kyn signed up', 'kind' => 'Members', 'level' => 'info']);
+        $this->actingAs($this->staff());
+
+        $this->get(route('staff.notifications', ['filter' => 'Manual']))->assertOk()->assertDontSee('Kyn signed up');
+        $this->get(route('staff.notifications', ['filter' => 'Members']))->assertOk()->assertSee('Kyn signed up');
+    }
+
+    public function test_an_expired_member_turned_away_notifies_the_staff(): void
+    {
+        $member = $this->member(['expires_at' => today()->subDay()]);
+
+        $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertUnprocessable();
+
+        $note = StaffNotification::sole();
+        $this->assertSame('Expired member turned away', $note->title);
+        $this->assertSame('QR-code', $note->kind);
+        $this->assertSame(0, CheckIn::count());
+    }
+
+    public function test_one_notification_can_be_marked_read(): void
+    {
+        $first = StaffNotification::create(['title' => 'A', 'body' => 'B', 'kind' => 'QR-code', 'level' => 'success']);
+        StaffNotification::create(['title' => 'C', 'body' => 'D', 'kind' => 'Manual', 'level' => 'info']);
+
+        $this->actingAs($this->staff());
+        $this->get(route('staff.notifications', ['filter' => 'QR-code']))->assertOk()->assertSee('A')->assertDontSee('>C<', false);
+
+        $this->post(route('staff.notifications.read-one', $first))->assertRedirect();
+
+        $this->assertNotNull($first->fresh()->read_at);
+        $this->assertSame(1, StaffNotification::unread()->count());
+    }
+
+    public function test_the_owner_portal_shows_the_qr_notifications_too(): void
+    {
+        $member = $this->member();
+        $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk();
+        $note = StaffNotification::sole();
+
+        $this->actingAs($this->owner());
+
+        // The sidebar link and its unread badge, on any owner page.
+        $this->get(route('overview'))->assertOk()
+            ->assertSee(route('notifications'))
+            ->assertSee('notif-badge', false);
+
+        $this->get(route('notifications', ['filter' => 'QR-code']))->assertOk()
+            ->assertSee('New member checked in for the first time')
+            ->assertSee(route('notifications.read-one', $note));
+
+        $this->getJson(route('notifications.count'))->assertJson(['count' => 1]);
+
+        $this->post(route('notifications.read-one', $note))->assertRedirect();
+        $this->assertNotNull($note->fresh()->read_at);
+    }
+
+    public function test_staff_cannot_open_the_owner_notifications(): void
+    {
+        $this->actingAs($this->staff())
+            ->get(route('notifications'))
+            ->assertRedirect(route('staff.dashboard'));
+    }
+
     public function test_the_scanner_lives_only_on_the_front_page(): void
     {
         $member = $this->member();

@@ -6,7 +6,9 @@
         ['staff.index', 'assignment_ind', 'Staff Management'],
         ['checkins.index', 'how_to_reg', 'Attendance'],
         ['audit-logs', 'description', 'Audit Logs'],
+        ['notifications', 'notifications', 'Notifications'],
     ];
+    $unreadCount = $unreadCount ?? 0;
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -31,6 +33,10 @@
             @foreach ($nav as $item)
                 <a href="{{ route($item[0]) }}" @class(['active' => request()->routeIs($item[0])])>
                     <span class="material-symbols-outlined">{{ $item[1] }}</span>{{ $item[2] }}
+
+                    @if ($item[0] === 'notifications' && $unreadCount > 0)
+                        <span class="notif-badge">{{ $unreadCount > 9 ? '9+' : $unreadCount }}</span>
+                    @endif
                 </a>
             @endforeach
         </nav>
@@ -105,6 +111,39 @@
             });
         });
     });
+
+    // Keep the Notifications badge current every 30 seconds, as a new scan
+    // at the gate can post one at any time.
+    setInterval(async () => {
+        try {
+            const res = await fetch(@json(route('notifications.count')), { headers: { Accept: 'application/json' } });
+            const { count } = await res.json();
+            const link = document.querySelector(`.sidebar nav a[href="${@json(route('notifications'))}"]`);
+            let badge = link?.querySelector('.notif-badge');
+
+            if (link && count > 0) {
+                if (!badge) {
+                    badge = document.createElement('span');
+                    badge.className = 'notif-badge';
+                    link.appendChild(badge);
+                }
+                badge.textContent = count > 9 ? '9+' : count;
+            } else {
+                badge?.remove();
+            }
+
+            // Dot on the mobile menu button.
+            const toggle = document.querySelector('.nav-toggle');
+            let dot = toggle.querySelector('.notif-dot');
+            if (count > 0 && !dot) {
+                dot = document.createElement('span');
+                dot.className = 'notif-dot';
+                toggle.appendChild(dot);
+            } else if (count === 0) {
+                dot?.remove();
+            }
+        } catch (e) {}
+    }, 30000);
 
     @if ($errors->any())
         document.querySelector('dialog:not(.logout)')?.showModal();

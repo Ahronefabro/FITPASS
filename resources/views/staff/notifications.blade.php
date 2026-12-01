@@ -1,4 +1,4 @@
-@extends('staff.layout')
+@extends($layout)
 @section('title', 'Notifications')
 
 @section('content')
@@ -13,7 +13,7 @@
                 @endif
             </h2>
             @if ($unread)
-                <form method="POST" action="{{ route('staff.notifications.read') }}">
+                <form method="POST" action="{{ route($routes.'.read') }}">
                     @csrf
                     <button class="btn">Mark all as read</button>
                 </form>
@@ -22,7 +22,7 @@
 
         <div class="toolbar">
             @foreach ($filters as $option)
-                <a href="{{ route('staff.notifications', ['filter' => $option]) }}" @class(['chip', 'active' => $filter === $option])>{{ $option }}</a>
+                <a href="{{ route($routes, ['filter' => $option]) }}" @class(['chip', 'active' => $filter === $option])>{{ $option }}</a>
             @endforeach
         </div>
     </section>
@@ -38,6 +38,12 @@
                 <small>{{ $notification->created_at->diffForHumans() }}</small>
             </div>
             @unless ($notification->is_read)
+                <form method="POST" action="{{ route($routes.'.read-one', $notification) }}">
+                    @csrf
+                    <button class="icon-btn" title="Mark as read" aria-label="Mark as read">
+                        <span class="material-symbols-outlined">done</span>
+                    </button>
+                </form>
                 <i class="unread"></i>
             @endunless
         </section>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Auth\Portal;
 use App\Http\Controllers\Staff\Concerns\RecordsAttendance;
 use App\Models\Member;
+use App\Models\StaffNotification;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -47,6 +48,13 @@ class ScannerController extends Controller
         // An expired member is turned away at the door. One already inside
         // can still be checked out, so no visit is left open.
         if ($action === 'Check In' && $member->status === 'Expired') {
+            StaffNotification::post(
+                'Expired member turned away',
+                "{$member->name} scanned in, but the membership expired on {$member->expires_at->format('F j, Y')}.",
+                'QR Code',
+                'danger',
+            );
+
             throw ValidationException::withMessages([
                 'code' => "Membership expired on {$member->expires_at->format('F j, Y')}. {$member->name} must renew first.",
             ]);

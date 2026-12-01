@@ -40,5 +40,10 @@ class AppServiceProvider extends ServiceProvider
             $view->with('unreadCount', Auth::check() ? StaffNotification::unread()->count() : 0);
             $view->with('pendingCount', Auth::check() ? Member::pending()->count() : 0);
         });
+
+        // The owner portal shows the same unread count on its Notifications link.
+        View::composer('layouts.app', function ($view) {
+            $view->with('unreadCount', Auth::check() ? StaffNotification::unread()->count() : 0);
+        });
     }
 }

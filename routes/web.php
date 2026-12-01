@@ -92,6 +92,12 @@ Route::middleware(['auth', 'portal:owner'])->group(function () {
     Route::get('/check-ins', [CheckInController::class, 'index'])->name('checkins.index');
     Route::post('/check-ins', [CheckInController::class, 'store'])->name('checkins.store');
     Route::get('/check-ins/export', [CheckInController::class, 'export'])->name('checkins.export');
+
+    // The same notifications the staff see, inside the owner portal.
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications');
+    Route::get('/notifications/count', [NotificationController::class, 'count'])->name('notifications.count');
+    Route::post('/notifications/read', [NotificationController::class, 'markAllRead'])->name('notifications.read');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read-one');
 });
 
 // ---------------------------------------------------------------------
@@ -123,5 +129,6 @@ Route::prefix('staff')->name('staff.')->group(function () {
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications');
         Route::get('/notifications/count', [NotificationController::class, 'count'])->name('notifications.count');
         Route::post('/notifications/read', [NotificationController::class, 'markAllRead'])->name('notifications.read');
+        Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read-one');
     });
 });

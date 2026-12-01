@@ -132,7 +132,7 @@ class MemberController extends Controller
         StaffNotification::create([
             'title' => 'New member approved',
             'body' => "{$member->name} was approved by {$request->user()->name} and is now an active {$member->plan} member until {$member->expires_at->format('F j, Y')}.",
-            'kind' => 'Manual',
+            'kind' => 'Members',
             'level' => 'success',
         ]);
 
@@ -166,7 +166,7 @@ class MemberController extends Controller
         StaffNotification::create([
             'title' => 'Membership renewed',
             'body' => "{$member->name} renewed with {$request->user()->name} and is now an active {$member->plan} member until {$until}.",
-            'kind' => 'Manual',
+            'kind' => 'Members',
             'level' => 'success',
         ]);
 
