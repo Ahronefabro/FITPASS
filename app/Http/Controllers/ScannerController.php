@@ -19,6 +19,9 @@ class ScannerController extends Controller
 {
     use RecordsAttendance;
 
+    /** How long the same member's code is refused after a time in or out. */
+    public const COOLDOWN_SECONDS = 10;
+
     public function index(): View
     {
         $portal = Portal::forRole(auth()->user()?->role);
@@ -43,6 +46,7 @@ class ScannerController extends Controller
     public function store(Request $request)
     {
         $member = $this->find($request);
+        $this->coolDown($member);
         $action = $member->openCheckIn() ? 'Check Out' : 'Check In';
 
         // An expired member is turned away at the door. One already inside
@@ -76,6 +80,30 @@ class ScannerController extends Controller
             'action' => $action,
             'message' => $message,
         ]);
+    }
+
+    /**
+     * Refuses a second scan of the same member within [COOLDOWN_SECONDS] of
+     * their last time in or out, so a code held up a moment too long, or shown
+     * to two scanners, does not check them straight back out. The scanner page
+     * waits too; this also covers a reload, a typed code or a second device.
+     */
+    private function coolDown(Member $member): void
+    {
+        $visit = $member->checkIns()->latest('time_in')->first();
+        $lastScan = $visit?->time_out ?? $visit?->time_in;
+
+        if (! $lastScan) {
+            return;
+        }
+
+        $wait = self::COOLDOWN_SECONDS - (int) $lastScan->diffInSeconds(now(), true);
+
+        if ($wait > 0) {
+            throw ValidationException::withMessages([
+                'code' => "{$member->name} was just scanned. Wait {$wait} ".str('second')->plural($wait).' before scanning again.',
+            ]);
+        }
     }
 
     private function find(Request $request): Member

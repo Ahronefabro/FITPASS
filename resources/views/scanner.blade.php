@@ -99,11 +99,11 @@
     const result = el('member-result');
 
     // How long the result stays up before the camera takes the next person,
-    // and how long the same code is ignored after it was recorded. Without the
-    // second, a member still holding their code to the camera would be checked
-    // out the moment the camera came back.
+    // and the cooldown: how long the same code is ignored after a scan, kept
+    // in step with the server's. Without it, a member still holding their code
+    // to the camera would be checked out the moment the camera came back.
     const SHOW_FOR = 3000;
-    const IGNORE_SAME_CODE_FOR = 10000;
+    const IGNORE_SAME_CODE_FOR = @json(\App\Http\Controllers\ScannerController::COOLDOWN_SECONDS * 1000);
 
     // While busy the camera keeps running but nothing is read from it.
     let busy = false;
@@ -176,11 +176,30 @@
 
     const ignored = value => busy || (value === last.code && Date.now() - last.at < IGNORE_SAME_CODE_FOR);
 
+    // The same code held up during its cooldown: say so, instead of a silent
+    // camera that looks stuck. Back to "Ready" once the code is put away.
+    let waiting = false;
+    function holdOff(value) {
+        if (busy) return;
+        if (value === last.code) {
+            const left = Math.ceil((IGNORE_SAME_CODE_FOR - (Date.now() - last.at)) / 1000);
+            say(`Already scanned. Wait ${left}s before scanning again.`, false);
+            waiting = true;
+        } else if (waiting) {
+            waiting = false;
+            say('Ready to scan');
+        }
+    }
+
     // Each scan records at once: in if they are out, out if they are in.
     function scan(value) {
         if (ignored(value)) return;
 
         busy = true;
+        waiting = false;
+        // The cooldown starts with the scan, whatever the answer: a refused
+        // code held up is not sent again and again either.
+        last = {code: value, at: Date.now()};
         clearTimeout(timer);
         say('Recording...');
         el('frame').hidden = true;
@@ -191,7 +210,6 @@
 
         post(record, {code: value})
             .then(member => {
-                last = {code: value, at: Date.now()};
                 fill(member);
                 say(member.message);
             })
@@ -207,7 +225,8 @@
         const value = el('code').value.trim();
         if (!value || busy) return;
         el('code').value = '';
-        // A typed code is deliberate, so it is never ignored as a repeat.
+        // A typed code is deliberate, so it always goes to the server, which
+        // answers with how long to wait if it was just scanned.
         last = {code: null, at: 0};
         scan(value);
     });
@@ -232,8 +251,9 @@
                 context.drawImage(video, 0, 0);
                 const image = context.getImageData(0, 0, canvas.width, canvas.height);
                 const text = jsQR(image.data, image.width, image.height, {inversionAttempts: 'attemptBoth'})?.data.trim();
-                // A code still held up after it was recorded is skipped quietly.
+                // A code still held up during its cooldown is not sent again.
                 if (text && !ignored(text)) scan(text);
+                else holdOff(text);
             }
             setTimeout(read, 100);
         };

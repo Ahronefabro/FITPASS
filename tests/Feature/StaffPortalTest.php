@@ -238,6 +238,7 @@ class StaffPortalTest extends TestCase
         $this->assertNull($visit->time_out);
 
         // The second scan checks them out of that same visit.
+        $this->travel(11)->seconds(); // past the scanner's cooldown
         $this->postJson(route('scan.record'), ['code' => $member->qr_code])
             ->assertOk()
             ->assertJson(['action' => 'Check Out']);
@@ -246,10 +247,40 @@ class StaffPortalTest extends TestCase
         $this->assertSame(1, CheckIn::count());
 
         // And a third scan starts a new visit.
+        $this->travel(11)->seconds(); // past the scanner's cooldown
         $this->postJson(route('scan.record'), ['code' => $member->qr_code])
             ->assertJson(['action' => 'Check In']);
 
         $this->assertSame(2, CheckIn::count());
+    }
+
+    public function test_the_same_code_is_refused_for_ten_seconds_after_a_scan(): void
+    {
+        $member = $this->member();
+
+        $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk();
+
+        // Held up a moment too long: refused, nothing recorded, no notification.
+        $this->travel(4)->seconds();
+        $this->postJson(route('scan.record'), ['code' => $member->qr_code])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Jaspher Sibayan was just scanned. Wait 6 seconds before scanning again.');
+        $this->assertNull(CheckIn::sole()->time_out);
+        $this->assertSame(1, StaffNotification::count());
+
+        // Another member is not held up by it.
+        $other = $this->member(['name' => 'Second Member', 'contact' => '09170000008']);
+        $this->postJson(route('scan.record'), ['code' => $other->qr_code])->assertOk();
+
+        // Ten seconds on, the scan goes through and checks them out.
+        $this->travel(6)->seconds();
+        $this->postJson(route('scan.record'), ['code' => $member->qr_code])
+            ->assertOk()
+            ->assertJson(['action' => 'Check Out']);
+
+        // And the check out starts a new cooldown.
+        $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertUnprocessable();
+        $this->assertSame(1, CheckIn::where('member_id', $member->id)->count());
     }
 
     public function test_a_first_qr_check_in_notifies_the_staff(): void
@@ -268,8 +299,9 @@ class StaffPortalTest extends TestCase
     {
         $member = $this->member();
 
-        // In, out, and in again straight away.
+        // In, out, and in again within a minute.
         foreach (range(1, 3) as $scan) {
+            $this->travel(11)->seconds(); // past the scanner's cooldown
             $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk();
         }
 
@@ -282,6 +314,7 @@ class StaffPortalTest extends TestCase
         // A visit after a proper gap is a plain time in.
         CheckIn::query()->update(['time_in' => now()->subHour()]);
         $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk(); // out
+        $this->travel(11)->seconds(); // past the scanner's cooldown
         $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk(); // in
 
         $this->assertSame(['QR time out', 'QR time in'], StaffNotification::orderByDesc('id')->take(2)->pluck('title')->reverse()->values()->all());
@@ -299,6 +332,7 @@ class StaffPortalTest extends TestCase
         // Out, and back the next day: a plain time in this time.
         CheckIn::query()->update(['time_in' => now()->subDay()]);
         $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk(); // out
+        $this->travel(11)->seconds(); // past the scanner's cooldown
         $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk(); // in
 
         $this->assertSame(1, StaffNotification::where('title', 'Membership ending soon')->count());
@@ -537,6 +571,7 @@ class StaffPortalTest extends TestCase
             ->assertJson(['action' => 'Check In']);
         $this->assertDatabaseHas('check_ins', ['member_id' => $member->id, 'method' => 'QR Code', 'time_out' => null]);
 
+        $this->travel(11)->seconds(); // past the scanner's cooldown
         $this->postJson(route('scan.record'), ['code' => $member->qr_code])
             ->assertJson(['action' => 'Check Out']);
         $this->assertSame(1, CheckIn::whereNotNull('time_out')->count());
