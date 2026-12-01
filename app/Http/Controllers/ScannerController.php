@@ -20,7 +20,7 @@ class ScannerController extends Controller
     use RecordsAttendance;
 
     /** How long the same member's code is refused after a time in or out. */
-    public const COOLDOWN_SECONDS = 10;
+    public const COOLDOWN_SECONDS = 7;
 
     public function index(): View
     {
