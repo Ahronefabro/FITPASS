@@ -135,8 +135,10 @@ class _DashboardState extends State<Dashboard>
                     builder: (context) => ProfileScreen(member: _member)),
               );
               // Picks up a profile picture changed on the profile screen.
-              // Not mounted when the member logged out from there.
-              if (mounted) _refresh();
+              // Skipped when the member logged out from there: the dashboard
+              // can still be mounted for a moment while the login screen
+              // slides in, and a refresh then would push a second login.
+              if (mounted && Api.isSignedIn) _refresh();
             },
             child: MemberAvatar(member: _member, radius: 18),
           ),

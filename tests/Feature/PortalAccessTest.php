@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\Staff;
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -238,6 +239,33 @@ class PortalAccessTest extends TestCase
             ->assertRedirect(route('login'));
 
         $this->assertGuest();
+    }
+
+    public function test_signing_out_works_with_a_stale_csrf_token(): void
+    {
+        // A phone restoring an old tab sends a token the session no longer
+        // holds. CSRF checks are off in tests, so check the exclusion itself.
+        $csrf = new class(app(), app('encrypter')) extends ValidateCsrfToken
+        {
+            public function excluded(): array
+            {
+                return $this->getExcludedPaths();
+            }
+        };
+
+        $this->assertContains('logout', $csrf->excluded());
+    }
+
+    public function test_signing_out_after_the_session_expired_lands_on_the_sign_in(): void
+    {
+        $this->post(route('logout'))->assertRedirect(route('login'));
+    }
+
+    public function test_portal_pages_are_not_kept_by_the_browser(): void
+    {
+        $response = $this->actingAs($this->account('Owner'))->get(route('overview'));
+
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
     }
 
     public function test_each_sign_in_is_recorded_against_the_account(): void

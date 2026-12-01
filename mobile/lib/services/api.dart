@@ -88,6 +88,9 @@ class Api {
 
   static String? _token;
 
+  /// False once [logout] has run, even before the server has been told.
+  static bool get isSignedIn => _token != null;
+
   // ---- Session ----
 
   /// Loads a saved login. True when there is one to try.
