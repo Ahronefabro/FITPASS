@@ -273,15 +273,50 @@ class StaffPortalTest extends TestCase
             $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk();
         }
 
-        $this->assertSame(2, StaffNotification::count());
-        $this->assertTrue(StaffNotification::where('title', 'Unusual check-in pattern')->where('kind', 'QR-code')->exists());
+        $this->assertSame(
+            ['New member checked in for the first time', 'QR time out', 'Unusual check-in pattern'],
+            StaffNotification::orderBy('id')->pluck('title')->all(),
+        );
+        $this->assertSame(3, StaffNotification::where('kind', 'QR-code')->count());
 
-        // A visit after a proper gap is not flagged.
+        // A visit after a proper gap is a plain time in.
         CheckIn::query()->update(['time_in' => now()->subHour()]);
         $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk(); // out
         $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk(); // in
 
-        $this->assertSame(2, StaffNotification::count());
+        $this->assertSame(['QR time out', 'QR time in'], StaffNotification::orderByDesc('id')->take(2)->pluck('title')->reverse()->values()->all());
+        $this->assertSame('Jaspher Sibayan timed in using a QR code.', StaffNotification::latest('id')->first()->body);
+    }
+
+    public function test_a_scan_near_the_end_date_reminds_staff_once(): void
+    {
+        $member = $this->member(['expires_at' => today()->addDays(2)]);
+        CheckIn::create(['member_id' => $member->id, 'time_in' => now()->subDays(3), 'time_out' => now()->subDays(3), 'method' => 'QR Code']);
+
+        $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk(); // in
+        $this->assertSame('Membership ending soon', StaffNotification::latest('id')->first()->title);
+
+        // Out, and back the next day: a plain time in this time.
+        CheckIn::query()->update(['time_in' => now()->subDay()]);
+        $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk(); // out
+        $this->postJson(route('scan.record'), ['code' => $member->qr_code])->assertOk(); // in
+
+        $this->assertSame(1, StaffNotification::where('title', 'Membership ending soon')->count());
+        $this->assertSame('QR time in', StaffNotification::latest('id')->first()->title);
+    }
+
+    public function test_repeat_scans_of_bad_codes_post_one_alert(): void
+    {
+        $expired = $this->member(['expires_at' => today()->subDay()]);
+
+        foreach (range(1, 3) as $try) {
+            $this->postJson(route('scan.record'), ['code' => $expired->qr_code])->assertUnprocessable();
+            $this->postJson(route('scan.record'), ['code' => "FP-FAKE{$try}"])->assertUnprocessable();
+        }
+
+        $this->assertSame(1, StaffNotification::where('title', 'Expired member turned away')->count());
+        $this->assertSame(1, StaffNotification::where('title', 'Unrecognized QR code scanned')->count());
+        $this->assertSame(2, StaffNotification::where('kind', 'QR-code')->count());
     }
 
     public function test_a_manual_check_in_is_filed_under_manual(): void
@@ -317,7 +352,7 @@ class StaffPortalTest extends TestCase
             StaffNotification::orderBy('id')->pluck('title')->all(),
         );
         $this->assertSame(5, StaffNotification::where('kind', 'Manual')->count());
-        $this->assertStringContainsString('Front Desk Staff', StaffNotification::where('title', 'Walk-in timed in')->sole()->body);
+        $this->assertStringContainsString('was timed in by Front Desk Staff and paid ₱100 (regular, Cash)', StaffNotification::where('title', 'Walk-in timed in')->sole()->body);
 
         $this->get(route('staff.notifications', ['filter' => 'Manual']))->assertOk()
             ->assertSee('Walk-in Juan Cruz was timed in');
@@ -354,19 +389,17 @@ class StaffPortalTest extends TestCase
             ->assertDontSee('Still Paying');
     }
 
-    public function test_member_news_shows_only_under_all(): void
+    public function test_sign_ups_approvals_and_renewals_show_under_manual(): void
     {
-        StaffNotification::create(['title' => 'New app sign-up', 'body' => 'Kyn signed up', 'kind' => 'Members', 'level' => 'info']);
-        $this->actingAs($this->staff());
+        $member = $this->member(['name' => 'Kyn Renewer', 'expires_at' => today()->subDay()]);
 
-        $this->get(route('staff.notifications', ['filter' => 'Manual']))->assertOk()->assertDontSee('Kyn signed up');
-        $this->get(route('staff.notifications', ['filter' => 'QR-code']))->assertOk()->assertDontSee('Kyn signed up');
+        $this->actingAs($this->staff())
+            ->post(route('staff.members.renew', $member), ['method' => 'Cash']);
 
-        // No Members button; asking for it falls back to All.
-        $this->get(route('staff.notifications'))->assertOk()
-            ->assertSee('Kyn signed up')
-            ->assertDontSee('filter=Members', false);
-        $this->get(route('staff.notifications', ['filter' => 'Members']))->assertOk()->assertSee('Kyn signed up');
+        $this->assertSame('Manual', StaffNotification::where('title', 'Membership renewed')->sole()->kind);
+        $this->get(route('staff.notifications', ['filter' => 'Manual']))->assertOk()->assertSee('Kyn Renewer renewed');
+        $this->get(route('staff.notifications', ['filter' => 'QR-code']))->assertOk()->assertDontSee('Kyn Renewer');
+        $this->get(route('staff.notifications'))->assertOk()->assertDontSee('filter=Members', false);
     }
 
     public function test_an_expired_member_turned_away_notifies_the_staff(): void

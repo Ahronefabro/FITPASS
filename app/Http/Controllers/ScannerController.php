@@ -48,11 +48,13 @@ class ScannerController extends Controller
         // An expired member is turned away at the door. One already inside
         // can still be checked out, so no visit is left open.
         if ($action === 'Check In' && $member->status === 'Expired') {
-            StaffNotification::post(
+            // Once per member every 10 minutes: they tend to try again.
+            StaffNotification::postOnce(
                 'Expired member turned away',
                 "{$member->name} scanned in, but the membership expired on {$member->expires_at->format('F j, Y')}.",
                 'QR Code',
                 'danger',
+                10,
             );
 
             throw ValidationException::withMessages([
@@ -84,6 +86,18 @@ class ScannerController extends Controller
         $member = Member::where('qr_code', mb_strtoupper(trim($data['code'])))->first();
 
         if (! $member) {
+            // A fake, old or mistyped code. The scanner is open to anyone, so
+            // at most one of these every 10 minutes, whatever was sent, and
+            // the code itself is left out of the text.
+            StaffNotification::postOnce(
+                'Unrecognized QR code scanned',
+                'A QR code that belongs to no member was scanned at the gate. Check the Attendance page if someone is waiting at the desk.',
+                'QR Code',
+                'warning',
+                10,
+                sameBody: false,
+            );
+
             throw ValidationException::withMessages(['code' => 'QR code not recognized.']);
         }
 

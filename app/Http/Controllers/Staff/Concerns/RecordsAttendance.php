@@ -13,6 +13,9 @@ trait RecordsAttendance
     /** Two check-ins closer together than this are flagged to the staff. */
     private const REPEAT_MINUTES = 5;
 
+    /** A check-in this close to the end date reminds the staff to ask for a renewal. */
+    private const ENDING_DAYS = 3;
+
     /**
      * Write one time in or time out for a member and return the line to show them.
      * A time in opens a visit; a time out closes the one still open.
@@ -63,41 +66,35 @@ trait RecordsAttendance
         $open->update(['time_out' => now()]);
         AuditLog::record("checked out {$name} ({$method})");
 
-        // Every time out done by hand shows under Manual; scans out do not.
-        if ($method === 'Manual') {
-            StaffNotification::post(
-                'Manual time out',
-                ($member ? $name : "Walk-in {$name}")." was timed out by {$this->staffName()}, after {$open->time_in->diffForHumans(now(), true)}.",
-                $method,
-                'info',
-            );
-        }
+        StaffNotification::post(
+            $this->label($method).' time out',
+            ($member ? $name : "Walk-in {$name}")." {$this->how($method, 'out')}, after {$open->time_in->diffForHumans(now(), true)}.",
+            $method,
+            'info',
+        );
 
         return "{$name} checked out";
     }
 
     /**
-     * Tells the staff about a time in. A scan only when it is worth a second
-     * look; one done by hand always, so the Manual list is the full record of
-     * them, with the most telling headline for each.
+     * Tells the staff about every time in, scanned or by hand, with the most
+     * telling headline for each: a warning when it is worth a second look,
+     * otherwise a plain "time in".
      */
     private function notifyCheckIn(string $name, ?Member $member, ?CheckIn $previous, string $method): void
     {
-        $manual = $method === 'Manual';
-        $how = $manual ? "by {$this->staffName()} at the front desk" : 'using a QR code';
-
+        // Walk-ins are posted by the Manual Time page, with the fee they paid.
         if ($member === null) {
-            // A walk-in or first-timer typed in by hand.
-            StaffNotification::post('Walk-in timed in', "Walk-in {$name} was timed in {$how}.", $method, 'info');
-
             return;
         }
+
+        $how = $this->how($method, 'in');
 
         // The scanner turns expired members away; staff may still let one in.
         if ($member->status === 'Expired') {
             StaffNotification::post(
                 'Expired member timed in',
-                "{$name} was timed in {$how}, but the membership expired on {$member->expires_at->format('F j, Y')}.",
+                "{$name} {$how}, but the membership expired on {$member->expires_at->format('F j, Y')}.",
                 $method,
                 'danger',
             );
@@ -108,7 +105,7 @@ trait RecordsAttendance
         if ($previous === null) {
             StaffNotification::post(
                 'New member checked in for the first time',
-                "{$name} completed a first check-in {$how}.",
+                "{$name} completed a first check-in: {$how}.",
                 $method,
                 'success',
             );
@@ -121,7 +118,7 @@ trait RecordsAttendance
         if ($previous->time_in->gt(now()->subMinutes(self::REPEAT_MINUTES))) {
             StaffNotification::post(
                 'Unusual check-in pattern',
-                "{$name} checked in twice within ".self::REPEAT_MINUTES." minutes {$how}.",
+                "{$name} checked in twice within ".self::REPEAT_MINUTES." minutes. Last one: {$how}.",
                 $method,
                 'warning',
             );
@@ -129,9 +126,39 @@ trait RecordsAttendance
             return;
         }
 
-        if ($manual) {
-            StaffNotification::post('Manual time in', "{$name} was timed in {$how}.", $method, 'info');
+        // A last few days left: a nudge to ask them to renew at the desk.
+        // Once for each end date (the text names it), not at every visit.
+        if ($member->expires_at->lte(today()->addDays(self::ENDING_DAYS))) {
+            $posted = StaffNotification::postOnce(
+                'Membership ending soon',
+                "{$name} {$how}. The membership ends on {$member->expires_at->format('F j, Y')}; ask them to renew at the desk.",
+                $method,
+                'warning',
+                (self::ENDING_DAYS + 1) * 24 * 60,
+                sameBody: false,
+                like: "{$name} %ends on {$member->expires_at->format('F j, Y')}%",
+            );
+
+            if ($posted) {
+                return;
+            }
         }
+
+        StaffNotification::post($this->label($method).' time in', "{$name} {$how}.", $method, 'info');
+    }
+
+    /** 'QR' or 'Manual', for the headline. */
+    private function label(string $method): string
+    {
+        return $method === 'QR Code' ? 'QR' : 'Manual';
+    }
+
+    /** "timed in using a QR code", "timed out by Front Desk Staff at the front desk". */
+    private function how(string $method, string $direction): string
+    {
+        return $method === 'QR Code'
+            ? "timed {$direction} using a QR code"
+            : "was timed {$direction} by {$this->staffName()} at the front desk";
     }
 
     private function staffName(): string

@@ -54,7 +54,7 @@ class AuthController extends Controller
         StaffNotification::create([
             'title' => 'New app sign-up',
             'body' => "{$member->name} signed up as {$member->plan} and is waiting for payment.",
-            'kind' => 'Members',
+            'kind' => 'Manual',
             'level' => 'info',
         ]);
 

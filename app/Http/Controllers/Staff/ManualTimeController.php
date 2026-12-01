@@ -7,6 +7,7 @@ use App\Http\Controllers\Staff\Concerns\RecordsAttendance;
 use App\Models\CheckIn;
 use App\Models\Member;
 use App\Models\Payment;
+use App\Models\StaffNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -85,6 +86,15 @@ class ManualTimeController extends Controller
                     'amount' => $amount,
                     'method' => $method,
                 ]);
+
+                // One notification for the visit and its fee together.
+                StaffNotification::post(
+                    'Walk-in timed in',
+                    'Walk-in '.trim($data['guest_name']).' was timed in by '.auth()->user()->name
+                        .' and paid ₱'.number_format($amount)." ({$data['walk_in_type']}, {$method}).",
+                    'Manual',
+                    'info',
+                );
             }
 
             return $message;

@@ -79,12 +79,12 @@ class DatabaseSeeder extends Seeder
         // title, body, kind, level, hours ago
         $rows = [
             ['Unusual check-in pattern', 'Jaspher Sibayan checked in twice within 5 minutes at the front desk.', 'QR-code', 'success', 3],
-            ['Membership expiring soon', 'Dwayne Tore is on a plan that ends in 3 days.', 'Members', 'warning', 6],
-            ['Membership expired', 'Emman Jalal expired and has not been renewed.', 'Members', 'danger', 26],
+            ['Membership expiring soon', 'Dwayne Tore is on a plan that ends in 3 days.', 'Manual', 'warning', 6],
+            ['Membership expired', 'Emman Jalal expired and has not been renewed.', 'Manual', 'danger', 26],
             ['New member checked in for the first time', 'Fabs Dela Cruz completed a first check-in using a QR code.', 'QR-code', 'success', 48],
-            ['Backup complete', 'Nightly database backup finished successfully.', 'Members', 'info', 50],
-            ['Daily report ready', 'The check-in and revenue summary for yesterday has been generated.', 'Members', 'info', 72],
-            ['3 members expiring next week', 'Review the Members page to send renewal reminders.', 'Members', 'warning', 74],
+            ['Backup complete', 'Nightly database backup finished successfully.', 'Manual', 'info', 50],
+            ['Daily report ready', 'The check-in and revenue summary for yesterday has been generated.', 'Manual', 'info', 72],
+            ['3 members expiring next week', 'Review the Members page to send renewal reminders.', 'Manual', 'warning', 74],
         ];
 
         foreach ($rows as [$title, $body, $kind, $level, $hoursAgo]) {
