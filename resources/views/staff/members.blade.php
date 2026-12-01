@@ -56,7 +56,7 @@
         <h2>Member List</h2>
 
         <div class="toolbar">
-            @foreach (['All', ...$plans, 'Expiring soon'] as $option)
+            @foreach (['All', ...$plans, 'Expiring soon', 'Expired'] as $option)
                 <a href="{{ $link(['filter' => $option]) }}" @class(['chip', 'active' => $filter === $option])>{{ $option }}</a>
             @endforeach
             <span class="spacer"></span>

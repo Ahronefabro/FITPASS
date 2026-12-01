@@ -165,6 +165,12 @@ class Member extends Authenticatable
         $query->whereDate('expires_at', '>=', today());
     }
 
+    /** Past their end date, matching the Expired status. */
+    public function scopeExpired(Builder $query): void
+    {
+        $query->whereDate('expires_at', '<', today());
+    }
+
     public function scopeExpiringSoon(Builder $query): void
     {
         $query->whereDate('expires_at', '>=', today())

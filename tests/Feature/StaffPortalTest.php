@@ -336,6 +336,24 @@ class StaffPortalTest extends TestCase
         $this->assertSame('danger', $note->level);
     }
 
+    public function test_members_can_be_filtered_to_the_expired_in_both_portals(): void
+    {
+        $this->member(['name' => 'Still Paying']);
+        $this->member(['name' => 'Lapsed Lifter', 'contact' => '09170000009', 'expires_at' => today()->subDay()]);
+
+        $this->actingAs($this->staff());
+        $this->get(route('staff.members', ['filter' => 'Expired']))->assertOk()
+            ->assertSee('filter=Expired', false)
+            ->assertSee('Lapsed Lifter')
+            ->assertDontSee('Still Paying');
+
+        $this->actingAs($this->owner());
+        $this->get(route('members.index', ['filter' => 'Expired']))->assertOk()
+            ->assertSee('filter=Expired', false)
+            ->assertSee('Lapsed Lifter')
+            ->assertDontSee('Still Paying');
+    }
+
     public function test_member_news_shows_only_under_all(): void
     {
         StaffNotification::create(['title' => 'New app sign-up', 'body' => 'Kyn signed up', 'kind' => 'Members', 'level' => 'info']);

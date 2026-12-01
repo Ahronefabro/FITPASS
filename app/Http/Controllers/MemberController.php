@@ -18,6 +18,7 @@ class MemberController extends Controller
         $members = Member::query()
             ->when(in_array($filter, Plan::names(), true), fn ($q) => $q->where('plan', $filter))
             ->when($filter === 'Expiring soon', fn ($q) => $q->expiringSoon())
+            ->when($filter === 'Expired', fn ($q) => $q->expired())
             ->orderBy('name')
             // Ten a page, like every other list.
             ->paginate(10)

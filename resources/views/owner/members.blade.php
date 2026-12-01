@@ -10,7 +10,7 @@
     <section class="panel alt">
         <h2>All Members</h2>
         <div class="toolbar">
-            @foreach (['All', ...$plans, 'Expiring soon'] as $option)
+            @foreach (['All', ...$plans, 'Expiring soon', 'Expired'] as $option)
                 <a href="{{ route('members.index', ['filter' => $option, 'view' => $view]) }}" @class(['chip', 'active' => $filter === $option])>{{ $option }}</a>
             @endforeach
             <span class="spacer"></span>

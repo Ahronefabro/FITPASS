@@ -28,6 +28,8 @@ class MemberController extends Controller
 
         if ($filter === 'Expiring soon') {
             $query->expiringSoon();
+        } elseif ($filter === 'Expired') {
+            $query->expired();
         } elseif (collect($plans)->contains($filter)) {
             $query->where('plan', $filter);
         } else {
