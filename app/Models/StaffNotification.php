@@ -11,6 +11,9 @@ class StaffNotification extends Model
     // approvals and renewals.
     public const KINDS = ['QR-code', 'Manual', 'Members'];
 
+    // The filter buttons. Members news has none and shows only under All.
+    public const FILTERS = ['QR-code', 'Manual'];
+
     // Level => [icon, colour class]
     public const LEVELS = [
         'success' => ['check_circle', 'green'],

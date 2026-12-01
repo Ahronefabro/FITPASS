@@ -16,7 +16,7 @@ class NotificationController extends Controller
     public function index(Request $request)
     {
         $filter = $request->query('filter');
-        if (! in_array($filter, StaffNotification::KINDS, true)) {
+        if (! in_array($filter, StaffNotification::FILTERS, true)) {
             $filter = 'All';
         }
 
@@ -28,7 +28,7 @@ class NotificationController extends Controller
             // plain 'notifications…' in the owner portal.
             'routes' => $staff ? 'staff.notifications' : 'notifications',
             'filter' => $filter,
-            'filters' => array_merge(['All'], StaffNotification::KINDS),
+            'filters' => array_merge(['All'], StaffNotification::FILTERS),
             'notifications' => StaffNotification::query()
                 ->when($filter !== 'All', fn ($query) => $query->where('kind', $filter))
                 ->latest()->get(),

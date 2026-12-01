@@ -336,12 +336,18 @@ class StaffPortalTest extends TestCase
         $this->assertSame('danger', $note->level);
     }
 
-    public function test_member_news_is_filed_under_members_not_manual(): void
+    public function test_member_news_shows_only_under_all(): void
     {
         StaffNotification::create(['title' => 'New app sign-up', 'body' => 'Kyn signed up', 'kind' => 'Members', 'level' => 'info']);
         $this->actingAs($this->staff());
 
         $this->get(route('staff.notifications', ['filter' => 'Manual']))->assertOk()->assertDontSee('Kyn signed up');
+        $this->get(route('staff.notifications', ['filter' => 'QR-code']))->assertOk()->assertDontSee('Kyn signed up');
+
+        // No Members button; asking for it falls back to All.
+        $this->get(route('staff.notifications'))->assertOk()
+            ->assertSee('Kyn signed up')
+            ->assertDontSee('filter=Members', false);
         $this->get(route('staff.notifications', ['filter' => 'Members']))->assertOk()->assertSee('Kyn signed up');
     }
 
