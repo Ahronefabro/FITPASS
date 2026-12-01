@@ -72,7 +72,7 @@ h2 small { display: inline; margin-left: 6px; font-weight: 400; }
 .panel.alt { background: var(--panel-2); }
 .content > .panel + .panel { margin-top: 20px; }
 .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
-.panel-head h2 { margin: 0; }
+.panel-head h2 { margin: 0; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .panel-head select { padding: 6px 10px; background: #1E1E1E; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; cursor: pointer; }
 .grid { display: grid; gap: 20px; margin-bottom: 20px; align-items: start; }
 .g-2-3 { grid-template-columns: 2fr 3fr; } .g-3-2 { grid-template-columns: 3fr 2fr; } .g-3 { grid-template-columns: repeat(3, 1fr); }
