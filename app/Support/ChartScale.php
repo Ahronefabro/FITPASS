@@ -33,16 +33,10 @@ final class ChartScale
             $max = $step * ceil($highest / $step);
         }
 
-        // Room above the tallest bar for its value label: one more step when
-        // it would otherwise reach the top line.
-        if ($highest > $max * .9) {
-            $max += $step;
-        }
-
         return ['max' => $max, 'ticks' => range(0, $max, $step)];
     }
 
-    /** "1,200" for counts; money in full up to ₱9,999, then "₱12.5k", short enough for an axis. */
+    /** "1,200" for counts; "₱1.2k" for money, short enough for an axis. */
     public static function label(float $value, bool $money = false): string
     {
         if (! $money) {
@@ -51,7 +45,7 @@ final class ChartScale
 
         return '₱'.match (true) {
             $value >= 1_000_000 => rtrim(rtrim(number_format($value / 1_000_000, 1), '0'), '.').'M',
-            $value >= 10_000 => rtrim(rtrim(number_format($value / 1_000, 1), '0'), '.').'k',
+            $value >= 1_000 => rtrim(rtrim(number_format($value / 1_000, 1), '0'), '.').'k',
             default => number_format($value),
         };
     }

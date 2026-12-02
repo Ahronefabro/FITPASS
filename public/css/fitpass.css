@@ -508,7 +508,6 @@ a.pager__btn:hover { border-color: #22c55e; color: #22c55e; }
 .axis-bars > div.top i { box-shadow: 0 0 16px rgba(34, 197, 94, .35); }
 .axis-bars > div.top small { color: var(--green); font-weight: 700; }
 .axis-bars > div.is-zero small { visibility: hidden; }
-.axis-bars > div.is-zero i { background: rgba(255, 255, 255, .15); }
 .axis-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .axis-plot polyline { fill: none; stroke: var(--green); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .axis-dot { position: absolute; width: 8px; height: 8px; margin: 0 0 -4px -4px; border-radius: 50%; background: #1E88E5; box-shadow: 0 0 0 2px var(--panel); }
