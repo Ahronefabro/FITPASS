@@ -1,6 +1,6 @@
 @php
     $nav = [
-        ['overview', 'dashboard_customize', 'Overview'],
+        ['overview', 'dashboard_customize', 'Dashboard'],
         ['analytics', 'show_chart', 'Analytics'],
         ['members.index', 'group', 'Members'],
         ['staff.index', 'assignment_ind', 'Staff Management'],
