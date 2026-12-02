@@ -7,12 +7,15 @@
     <h1>Staff Management</h1>
     @include('partials.cards')
 
-    <div class="toolbar">
-        <span class="spacer"></span>
-        <button class="btn primary" data-open="add-staff">+ Add Staff</button>
-    </div>
-
     <section class="panel alt">
+        <div class="panel-head">
+            <h2 class="icon-title">
+                <span class="material-symbols-outlined">badge</span>Staff List
+                <small class="grey">{{ $staff->count() }} {{ Str::plural('person', $staff->count()) }}</small>
+            </h2>
+            <button class="btn primary" data-open="add-staff">+ Add Staff</button>
+        </div>
+
         <div class="table-wrap">
             <table>
                 <tr><th>Staff</th><th>Username</th><th>Role</th><th>Shift</th><th>Status</th><th>Last login</th><th></th></tr>
