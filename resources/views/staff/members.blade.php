@@ -10,7 +10,7 @@
     @endphp
 
     <h1>Members</h1>
-    @include('partials.cards')
+    @include('partials.cards', ['icons' => false])
 
     @if ($pending->isNotEmpty())
         <section class="panel alt">
