@@ -7,12 +7,7 @@
     <div class="grid g-3-2">
         <section class="panel">
             <h2>Check-ins: Last 7 Days</h2>
-            @php $max = max($week->max(), 1); @endphp
-            <div class="bars">
-                @foreach ($week as $label => $value)
-                    <div><small>{{ $value }}</small><i style="height:{{ $value / $max * 100 }}%"></i><span>{{ $label }}</span></div>
-                @endforeach
-            </div>
+            @include('partials.axis-chart', ['data' => $week, 'yTitle' => 'Check-ins', 'xTitle' => 'Day'])
         </section>
 
         <section class="panel">
@@ -49,19 +44,13 @@
 
         <section class="panel">
             <h2>Member Growth (6 Months)</h2>
-            <div class="spark">
-                <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-                    <polyline points="{{ $points->map(fn ($p) => implode(',', $p))->implode(' ') }}"/>
-                </svg>
-                @foreach ($points as $p)
-                    <i style="left:{{ $p[0] }}%;top:{{ $p[1] }}%"></i>
-                @endforeach
-            </div>
-            <div class="spark-labels">
-                @foreach ($growth as $month => $count)
-                    <span>{{ $month }}<br>{{ $count }}</span>
-                @endforeach
-            </div>
+            @include('partials.axis-chart', [
+                'data' => $growth,
+                'type' => 'line',
+                'yTitle' => 'Members',
+                'xTitle' => 'Month',
+                'tip' => fn ($month, $count) => "End of {$month}: {$count} ".Str::plural('member', $count),
+            ])
         </section>
     </div>
 @endsection

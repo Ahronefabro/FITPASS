@@ -224,8 +224,6 @@ class DashboardController extends Controller
 
             return [$month->format('M') => Member::whereDate('joined_at', '<=', $month->copy()->endOfMonth())->count()];
         });
-        $top = max($growth->max(), 1);
-        $points = $growth->values()->map(fn ($count, $i) => [$i * 20, round(90 - $count / $top * 80)]);
 
         // The revenue card uses the same range as the Dashboard dropdown.
         $range = $this->currentRange();
@@ -246,7 +244,6 @@ class DashboardController extends Controller
             'canNext' => $year < $thisYear,
             'peak' => $peak,
             'growth' => $growth,
-            'points' => $points,
         ]);
     }
 

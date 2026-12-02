@@ -2,7 +2,6 @@
      Needs: $monthlyRevenue, $topMonth, $year, $canPrev, $canNext (from DashboardController@analytics). --}}
 @php
     $yearTotal = (float) $monthlyRevenue->sum();
-    $maxRevenue = max($monthlyRevenue->max(), 1);
 @endphp
 
 <div class="grid">
@@ -32,16 +31,14 @@
         </div>
 
         @if ($yearTotal > 0)
-            <div class="bars bars--revenue">
-                @foreach ($monthlyRevenue as $month => $amount)
-                    <div @class(['top' => $month === $topMonth, 'is-zero' => $amount <= 0])
-                         title="{{ $month }} {{ $year }}: ₱{{ number_format($amount) }} ({{ round($amount / $yearTotal * 100) }}% of the year)">
-                        <small>₱{{ number_format($amount) }}</small>
-                        <i style="height:{{ $amount / $maxRevenue * 100 }}%"></i>
-                        <span>{{ $month }}</span>
-                    </div>
-                @endforeach
-            </div>
+            @include('partials.axis-chart', [
+                'data' => $monthlyRevenue,
+                'money' => true,
+                'top' => $topMonth,
+                'yTitle' => 'Revenue (₱)',
+                'xTitle' => 'Month',
+                'tip' => fn ($month, $amount) => "{$month} {$year}: ₱".number_format($amount).' ('.round($amount / $yearTotal * 100).'% of the year)',
+            ])
         @else
             <p class="rev-empty">No payments recorded in {{ $year }}.</p>
         @endif
@@ -70,13 +67,5 @@
     .rev-chip--best { border-color: rgba(34,197,94,.4); background: rgba(34,197,94,.1); color: #86efac; }
     .rev-chip--best b { color: #22c55e; }
 
-    .bars--revenue > div { cursor: default; }
-    .bars--revenue > div i { opacity: .55; transition: opacity .15s; }
-    .bars--revenue > div:hover i { opacity: 1; }
-    .bars--revenue > div.top i { opacity: 1; box-shadow: 0 0 18px rgba(34,197,94,.35); }
-    .bars--revenue > div.top small { color: #22c55e; font-weight: 700; }
-    .bars--revenue > div.top span { color: #fff; font-weight: 600; }
-    .bars--revenue > div.is-zero small,
-    .bars--revenue > div.is-zero span { opacity: .45; }
     .rev-empty { margin: 28px 0 12px; text-align: center; color: #8b93a1; }
 </style>

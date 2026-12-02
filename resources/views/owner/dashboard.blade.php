@@ -35,12 +35,11 @@
                     </select>
                 </form>
             </div>
-            @php $max = max($chart->max(), 1); @endphp
-            <div class="bars">
-                @foreach ($chart as $label => $value)
-                    <div><small>{{ $value }}</small><i style="height:{{ $value / $max * 100 }}%"></i><span>{{ $label }}</span></div>
-                @endforeach
-            </div>
+            @include('partials.axis-chart', [
+                'data' => $chart,
+                'yTitle' => 'Check-ins',
+                'xTitle' => $range === 'this_year' ? 'Month' : (str_ends_with($range, 'month') ? 'Week' : 'Day'),
+            ])
         </section>
     </div>
 
@@ -60,32 +59,33 @@
                 <small class="grey">{{ $members }} {{ Str::plural('member', $members) }}</small>
             </div>
 
-            @if ($members)
-                <svg class="pie" viewBox="0 0 200 200" role="img" aria-label="Members by type">
-                    @foreach ($byPlan as $plan => $slice)
-                        @if ($slice['path'])
-                            <path d="{{ $slice['path'] }}" fill="{{ $slice['colour'] }}">
-                                <title>{{ $plan }}: {{ $slice['count'] }} {{ Str::plural('member', $slice['count']) }} ({{ $slice['percent'] }}%)</title>
-                            </path>
-                        @endif
-                    @endforeach
-                    @foreach ($byPlan as $slice)
-                        @if ($slice['label'])
-                            <text x="{{ $slice['label'][0] }}" y="{{ $slice['label'][1] }}">{{ $slice['percent'] }}%</text>
-                        @endif
-                    @endforeach
-                </svg>
-            @else
-                <p class="pie-empty">No members yet.</p>
-            @endif
+            <div class="pie-layout">
+                @if ($members)
+                    <svg class="pie" viewBox="0 0 200 200" role="img" aria-label="Members by type">
+                        @foreach ($byPlan as $plan => $slice)
+                            @if ($slice['path'])
+                                <path d="{{ $slice['path'] }}" fill="{{ $slice['colour'] }}">
+                                    <title>{{ $plan }}: {{ $slice['count'] }} {{ Str::plural('member', $slice['count']) }} ({{ $slice['percent'] }}%)</title>
+                                </path>
+                            @endif
+                        @endforeach
+                        @foreach ($byPlan as $slice)
+                            @if ($slice['label'])
+                                <text x="{{ $slice['label'][0] }}" y="{{ $slice['label'][1] }}">{{ $slice['percent'] }}%</text>
+                            @endif
+                        @endforeach
+                    </svg>
+                @else
+                    <p class="pie-empty">No members yet.</p>
+                @endif
 
-            @foreach ($byPlan as $plan => $slice)
-                <div class="legend">
-                    <i style="background:{{ $slice['colour'] }}"></i>{{ $plan }}
-                    <small>{{ $slice['count'] }}</small>
-                    <b>{{ $slice['percent'] }}%</b>
-                </div>
-            @endforeach
+                {{-- Counts only: the shares are printed on the pie. --}}
+                <ul class="pie-legend">
+                    @foreach ($byPlan as $plan => $slice)
+                        <li><i style="background:{{ $slice['colour'] }}"></i><span>{{ $plan }}</span><b>{{ $slice['count'] }}</b></li>
+                    @endforeach
+                </ul>
+            </div>
         </section>
 
         <section class="panel">
