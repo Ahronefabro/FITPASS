@@ -46,19 +46,10 @@ class DashboardController extends Controller
             ->groupBy(fn ($day) => $yearly ? $day->format('M') : ($monthly ? 'Week '.(intdiv($day->day - 1, 7) + 1) : $day->format('M j')))
             ->map(fn ($days) => $days->sum(fn ($day) => $perDay[$day->toDateString()] ?? 0));
 
-        // Share of members on each plan, plus the donut chart gradient.
+        // Share of members on each plan, drawn as a pie.
         $colours = Plan::colours();
-        $total = max(Member::count(), 1);
         $counts = Member::selectRaw('plan, COUNT(*) as total')->groupBy('plan')->pluck('total', 'plan');
-        $byPlan = collect($colours)->map(fn ($colour, $plan) => (int) round(($counts[$plan] ?? 0) / $total * 100));
-
-        $at = 0;
-        $stops = $byPlan->map(function ($percent, $plan) use (&$at, $colours) {
-            $from = $at;
-            $at += $percent;
-
-            return $colours[$plan]." {$from}% {$at}%";
-        })->push("#1E1E1E {$at}% 100%")->implode(', ');
+        $byPlan = $this->pieSlices($colours, $counts);
 
         // The revenue card follows the same range as the Check-ins Overview dropdown.
         // (summaryCards() puts the revenue card 4th, so it is index 3.)
@@ -74,8 +65,7 @@ class DashboardController extends Controller
             'topDays' => CheckIn::selectRaw('DATE(time_in) as day, COUNT(*) as total')
                 ->groupBy('day')->orderByDesc('total')->limit(6)->pluck('total', 'day'),
             'byPlan' => $byPlan,
-            'colours' => $colours,
-            'donut' => "conic-gradient({$stops})",
+            'members' => (int) $counts->sum(),
             'systems' => $this->systemStatus(),
         ]);
     }
@@ -270,6 +260,58 @@ class DashboardController extends Controller
         return view('owner.audit', [
             'logs' => AuditLog::latest()->simplePaginate(10),
         ]);
+    }
+
+    /**
+     * One pie slice per plan, clockwise from 12 o'clock, as SVG paths on a
+     * 200×200 box. Each carries its share, its count and where its label sits.
+     * Plans with no members stay in the list (for the legend) with no path.
+     */
+    private function pieSlices(array $colours, $counts)
+    {
+        $total = (int) $counts->only(array_keys($colours))->sum();
+        [$cx, $cy, $r] = [100, 100, 96];
+        $point = fn ($angle, $radius) => [
+            round($cx + $radius * sin($angle), 2),
+            round($cy - $radius * cos($angle), 2),
+        ];
+
+        $at = 0.0;
+
+        return collect($colours)->map(function ($colour, $plan) use ($counts, $total, $point, $cx, $cy, $r, &$at) {
+            $count = (int) ($counts[$plan] ?? 0);
+            $share = $total ? $count / $total : 0;
+            $slice = ['colour' => $colour, 'count' => $count, 'percent' => (int) round($share * 100), 'path' => null, 'label' => null];
+
+            if ($share <= 0) {
+                return $slice;
+            }
+
+            $from = $at * 2 * M_PI;
+            $at += $share;
+            $to = $at * 2 * M_PI;
+
+            // A whole circle cannot be drawn as one arc: use two halves.
+            if ($share >= 1) {
+                $slice['path'] = "M {$cx} ".($cy - $r)." A {$r} {$r} 0 1 1 {$cx} ".($cy + $r)." A {$r} {$r} 0 1 1 {$cx} ".($cy - $r).' Z';
+                $slice['label'] = [$cx, $cy];
+
+                return $slice;
+            }
+
+            [$x1, $y1] = $point($from, $r);
+            [$x2, $y2] = $point($to, $r);
+            $large = $share > .5 ? 1 : 0;
+            $slice['path'] = "M {$cx} {$cy} L {$x1} {$y1} A {$r} {$r} 0 {$large} 1 {$x2} {$y2} Z";
+
+            // Labels sit part way out along the middle of the slice; a sliver
+            // too thin to hold one is left to the legend.
+            if ($share >= .05) {
+                $slice['label'] = $point(($from + $to) / 2, $r * .62);
+            }
+
+            return $slice;
+        });
     }
 
     private function dailyCounts($from, $to)

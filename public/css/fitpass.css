@@ -170,7 +170,15 @@ label input:focus, label select:focus { border-color: var(--green); }
 .legend { display: flex; align-items: center; gap: 8px; padding: 4px 0; color: var(--grey); font-size: 12px; }
 .legend i { width: 8px; height: 8px; border-radius: 50%; }
 .legend b { margin-left: auto; color: #fff; }
-.donut { width: 80px; height: 80px; margin: 0 auto 12px; border-radius: 50%; -webkit-mask: radial-gradient(circle, transparent 29px, #000 30px); mask: radial-gradient(circle, transparent 29px, #000 30px); }
+/* Pie chart: slices split by thin lines in the panel colour, % inside each. */
+.pie { display: block; width: 100%; max-width: 210px; margin: 4px auto 10px; overflow: visible; }
+.pie path { stroke: var(--panel); stroke-width: 1.5; stroke-linejoin: round; transition: opacity var(--ease), transform var(--ease); transform-origin: 100px 100px; }
+.pie:hover path { opacity: .55; }
+.pie path:hover { opacity: 1; transform: scale(1.04); }
+.pie text { fill: #111; font-size: 13px; font-weight: 800; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.pie-empty { margin: 24px 0; color: var(--grey); text-align: center; font-size: 13px; }
+.legend small { margin-left: auto; color: var(--grey); font-size: 12px; }
+.legend small + b { margin-left: 14px; min-width: 36px; text-align: right; }
 .meter { flex: 1; height: 6px; }
 .meter i { display: block; height: 100%; border-radius: 3px; background: var(--sky); }
 .meter i.peak { background: var(--green); }

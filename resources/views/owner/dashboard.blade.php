@@ -55,10 +55,36 @@
         </section>
 
         <section class="panel">
-            <h2>Members by Type</h2>
-            <div class="donut" style="background:{{ $donut }}"></div>
-            @foreach ($byPlan as $plan => $percent)
-                <div class="legend"><i style="background:{{ $colours[$plan] }}"></i>{{ $plan }}<b>{{ $percent }}%</b></div>
+            <div class="panel-head">
+                <h2>Members by Type</h2>
+                <small class="grey">{{ $members }} {{ Str::plural('member', $members) }}</small>
+            </div>
+
+            @if ($members)
+                <svg class="pie" viewBox="0 0 200 200" role="img" aria-label="Members by type">
+                    @foreach ($byPlan as $plan => $slice)
+                        @if ($slice['path'])
+                            <path d="{{ $slice['path'] }}" fill="{{ $slice['colour'] }}">
+                                <title>{{ $plan }}: {{ $slice['count'] }} {{ Str::plural('member', $slice['count']) }} ({{ $slice['percent'] }}%)</title>
+                            </path>
+                        @endif
+                    @endforeach
+                    @foreach ($byPlan as $slice)
+                        @if ($slice['label'])
+                            <text x="{{ $slice['label'][0] }}" y="{{ $slice['label'][1] }}">{{ $slice['percent'] }}%</text>
+                        @endif
+                    @endforeach
+                </svg>
+            @else
+                <p class="pie-empty">No members yet.</p>
+            @endif
+
+            @foreach ($byPlan as $plan => $slice)
+                <div class="legend">
+                    <i style="background:{{ $slice['colour'] }}"></i>{{ $plan }}
+                    <small>{{ $slice['count'] }}</small>
+                    <b>{{ $slice['percent'] }}%</b>
+                </div>
             @endforeach
         </section>
 
