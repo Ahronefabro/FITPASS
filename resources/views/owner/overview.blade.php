@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Dashboard')
+@section('title', 'Overview')
 
 @section('content')
     <h1>Dashboard</h1>

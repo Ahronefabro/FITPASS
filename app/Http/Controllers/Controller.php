@@ -8,7 +8,7 @@ use App\Models\Payment;
 
 abstract class Controller
 {
-    /** The four headline cards shared by the Dashboard, Analytics and Members. */
+    /** The four headline cards shared by Overview, Analytics and Members. */
     protected function summaryCards(): array
     {
         return [

@@ -80,7 +80,7 @@ class DashboardController extends Controller
         ]);
     }
 
-    /** The range chosen on the Dashboard dropdown (remembered in the session), default This Month. */
+    /** The range chosen on the Overview dropdown (remembered in the session), default This Month. */
     private function currentRange(): string
     {
         $range = session('dashboard_range');
@@ -237,7 +237,7 @@ class DashboardController extends Controller
         $top = max($growth->max(), 1);
         $points = $growth->values()->map(fn ($count, $i) => [$i * 20, round(90 - $count / $top * 80)]);
 
-        // The revenue card uses the same range as the Dashboard dropdown.
+        // The revenue card uses the same range as the Overview dropdown.
         $range = $this->currentRange();
         [$rangeStart, $rangeEnd] = $this->rangeWindow($range);
         $cards = $this->summaryCards();
