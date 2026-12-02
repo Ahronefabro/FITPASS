@@ -70,7 +70,7 @@
     .year-nav .is-disabled { opacity: .3; cursor: default; }
 
     .rev-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 2px 0 4px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.02); }
-    .rev-stat { padding: 7px 14px; min-width: 0; }
+    .rev-stat { padding: 7px 14px; min-width: 0; text-align: center; }
     .rev-stat + .rev-stat { border-left: 1px solid var(--line); }
     .rev-stat span { display: block; color: var(--grey); font-size: 11px; }
     .rev-stat b { display: block; margin-top: 2px; color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
