@@ -7,7 +7,7 @@
 <div class="grid">
     <section class="panel" id="revenue-by-month">
         <div class="panel-head">
-            <h2>Revenue by Month</h2>
+            <h2 class="icon-title"><span class="material-symbols-outlined">bar_chart</span>Revenue by Month</h2>
             <div class="year-nav" aria-label="Choose year">
                 @if ($canPrev)
                     <a href="{{ route('analytics', ['year' => $year - 1]) }}#revenue-by-month" aria-label="Previous year">‹</a>

@@ -516,3 +516,8 @@ a.pager__btn:hover { border-color: #22c55e; color: #22c55e; }
 .axis-x span { flex: 1; min-width: 0; color: var(--grey); font-size: 11px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .axis-x span.top { color: #fff; font-weight: 600; }
 .axis-x-title { grid-row: 3; grid-column: 3; padding-top: 4px; color: var(--grey); font-size: 11px; text-align: center; letter-spacing: .3px; }
+
+/* A section heading led by a small green icon. */
+.icon-title, .panel-head h2.icon-title { display: flex; align-items: center; gap: 8px; }
+.icon-title > .material-symbols-outlined { flex: none; color: var(--green); font-size: 20px; }
+.icon-title small { margin-left: 2px; }
