@@ -42,16 +42,23 @@ final class ChartScale
         return ['max' => $max, 'ticks' => range(0, $max, $step)];
     }
 
-    /** "1,200" for counts; money in full up to ₱9,999, then "₱12.5k", short enough for an axis. */
-    public static function label(float $value, bool $money = false): string
+    /**
+     * "1,200" for counts. Money in full ("₱5,000"), or, when [$top] (the
+     * axis's highest tick) reaches ₱10,000, every tick in thousands ("₱5k",
+     * "₱10k", "₱15k"), so one axis never mixes the two.
+     */
+    public static function label(float $value, bool $money = false, ?float $top = null): string
     {
         if (! $money) {
             return number_format($value);
         }
 
+        $top ??= $value;
+
         return '₱'.match (true) {
-            $value >= 1_000_000 => rtrim(rtrim(number_format($value / 1_000_000, 1), '0'), '.').'M',
-            $value >= 10_000 => rtrim(rtrim(number_format($value / 1_000, 1), '0'), '.').'k',
+            $value == 0 => '0',
+            $top >= 1_000_000 => rtrim(rtrim(number_format($value / 1_000_000, 1), '0'), '.').'M',
+            $top >= 10_000 => rtrim(rtrim(number_format($value / 1_000, 1), '0'), '.').'k',
             default => number_format($value),
         };
     }

@@ -12,14 +12,17 @@
     $value = fn ($v) => $money ? '₱'.number_format($v) : number_format($v);
     $tip = $tip ?? fn ($label, $v) => "{$label}: {$value($v)}";
     $count = max($data->count(), 1);
+    $ticks = collect($scale['ticks'])->mapWithKeys(fn ($tick) => [(string) $tick => \App\Support\ChartScale::label($tick, $money, $scale['max'])]);
+    $tickWidth = max(3, $ticks->max(fn ($label) => mb_strlen($label)));
 @endphp
 
 <div @class(['axis-chart', 'axis-chart--'.$type])>
     <div class="axis-y-title"><span>{{ $yTitle }}</span></div>
 
-    <div class="axis-y" aria-hidden="true">
-        @foreach ($scale['ticks'] as $tick)
-            <span style="bottom:{{ $height($tick) }}%">{{ \App\Support\ChartScale::label($tick, $money) }}</span>
+    {{-- Wide enough for its longest tick, so none is cut off. --}}
+    <div class="axis-y" aria-hidden="true" style="min-width:{{ $tickWidth }}ch">
+        @foreach ($ticks as $tick => $label)
+            <span style="bottom:{{ $height($tick) }}%">{{ $label }}</span>
         @endforeach
     </div>
 

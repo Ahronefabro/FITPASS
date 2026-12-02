@@ -23,6 +23,9 @@ class ChartScaleTest extends TestCase
         $this->assertSame('₱800', ChartScale::label(800, true));
         $this->assertSame('₱1,500', ChartScale::label(1500, true));
         $this->assertSame('₱12.5k', ChartScale::label(12500, true));
+        // One axis, one format: ₱5,000 is ₱5k on an axis that reaches ₱15k.
+        $this->assertSame('₱5k', ChartScale::label(5000, true, 15000));
+        $this->assertSame('₱5,000', ChartScale::label(5000, true, 6000));
         $this->assertSame('₱10k', ChartScale::label(10000, true));
         $this->assertSame('1,200', ChartScale::label(1200));
     }
