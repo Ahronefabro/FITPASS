@@ -106,7 +106,8 @@
         td.report-empty .material-symbols-outlined { display: block; margin: 0 auto 6px; }
         .report-empty .material-symbols-outlined { font-size: 32px; opacity: .5; }
 
-        .report-table th:last-child, .report-table td:last-child { text-align: right; }
+        .report-table th:last-child, .report-table td:last-child:not(.report-empty) { text-align: right; }
+        .report-table td.report-empty { text-align: center; }
 
         .btn .material-symbols-outlined { font-size: 18px; vertical-align: -4px; margin-right: 6px; }
     </style>
