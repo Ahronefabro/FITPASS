@@ -523,3 +523,9 @@ a.pager__btn:hover { border-color: #22c55e; color: #22c55e; }
 .icon-title > .material-symbols-outlined { flex: none; color: var(--green); font-size: 20px; }
 .icon-title small { margin-left: 2px; }
 
+
+/* Check out button beside "In Gym" on the staff Attendance list: as small
+   as the badge, orange like the Checked out column. */
+.btn.checkout-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 7px; border-color: color-mix(in srgb, var(--orange) 60%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--orange) 12%, transparent); color: var(--orange); font-size: 11px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+.btn.checkout-btn .material-symbols-outlined { font-size: 15px; }
+.btn.checkout-btn:hover { background: var(--orange); border-color: var(--orange); color: #000; }

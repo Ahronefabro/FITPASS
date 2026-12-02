@@ -31,7 +31,9 @@
                                 <form class="inline" method="POST" action="{{ route('checkins.checkout', $visit) }}">
                                     @csrf @method('PATCH')
                                     <span class="badge green">In Gym</span>
-                                    <button class="btn btn--small" type="submit">Check out</button>
+                                    <button class="btn checkout-btn" type="submit" title="Check {{ $visit->person_name }} out now">
+                                        <span class="material-symbols-outlined">logout</span>Check out
+                                    </button>
                                 </form>
                             @endif
                         </td>
