@@ -55,7 +55,7 @@
 
         <section class="panel">
             <div class="panel-head">
-                <h2 class="icon-title"><span class="material-symbols-outlined">pie_chart</span>Members by Type</h2>
+                <h2 class="icon-title"><span class="material-symbols-outlined">groups</span>Members by Type</h2>
                 <small class="grey">{{ $members }} {{ Str::plural('member', $members) }}</small>
             </div>
 
