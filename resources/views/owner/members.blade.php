@@ -5,7 +5,7 @@
     @php $tones = ['Active' => 'green', 'Expiring soon' => 'orange', 'Expired' => 'red']; @endphp
 
     <h1>Members</h1>
-    @include('partials.cards', ['icons' => false])
+    @include('partials.cards')
 
     <section class="panel alt">
         <h2 class="icon-title"><span class="material-symbols-outlined">group</span>All Members</h2>

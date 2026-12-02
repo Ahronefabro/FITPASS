@@ -3,7 +3,7 @@
 
 @section('content')
     <h1>Dashboard</h1>
-    @include('partials.cards', ['icons' => false])
+    @include('partials.cards')
 
     <div class="grid g-2-3">
         <section class="panel">

@@ -3,7 +3,7 @@
 
 @section('content')
     <h1>Attendance</h1>
-    @include('partials.cards', ['icons' => false])
+    @include('partials.cards')
 
     <section class="panel alt">
         <h2 class="icon-title"><span class="material-symbols-outlined">how_to_reg</span>{{ $filter === 'Currently In' ? 'Currently In the Gym' : "Today's Attendance" }}</h2>

@@ -448,21 +448,6 @@ class StaffPortalTest extends TestCase
         $this->actingAs($this->staff())->get(route('reports'))->assertRedirect(route('staff.dashboard'));
     }
 
-    public function test_cards_have_icons_only_on_analytics_reports_and_staff_management(): void
-    {
-        \App\Models\Plan::create(['name' => 'Premium', 'price' => 1500, 'colour' => '#AB47BC']);
-        $this->member(['plan' => 'Premium']);
-        $this->actingAs($this->owner());
-
-        $this->get(route('staff.members'))->assertOk()->assertSee('Premium')->assertDontSee('card-icon');
-        $this->get(route('members.index'))->assertOk()->assertDontSee('card-icon');
-        $this->get(route('staff.checkins'))->assertOk()->assertDontSee('card-icon');
-        $this->get(route('checkins.index'))->assertOk()->assertDontSee('card-icon');
-        $this->get(route('staff.dashboard'))->assertOk()->assertDontSee('card-icon');
-        $this->get(route('dashboard'))->assertOk()->assertDontSee('card-icon');
-        $this->get(route('analytics'))->assertOk()->assertSee('card-icon');
-    }
-
     public function test_members_can_be_filtered_to_the_expired_in_both_portals(): void
     {
         $this->member(['name' => 'Still Paying']);
