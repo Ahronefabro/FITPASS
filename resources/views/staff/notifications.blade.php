@@ -50,4 +50,6 @@
     @empty
         <section class="panel center grey">No notifications found.</section>
     @endforelse
+
+    @include('partials.pager', ['paginator' => $notifications])
 @endsection

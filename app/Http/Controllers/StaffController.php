@@ -20,9 +20,12 @@ class StaffController extends Controller
     public function index()
     {
         return view('owner.staff', [
+            // The login's role too: the page leaves owners' rows alone.
             'staff' => Staff::query()
-                ->with('user:id,username')
-                ->orderBy('name')->get(),
+                ->with('user:id,username,role')
+                ->orderBy('name')
+                ->paginate(10)
+                ->withQueryString(),
             'statuses' => Staff::STATUSES,
             'cards' => [
                 ['Total Staff', Staff::count(), Staff::where('created_at', '>=', now()->startOfMonth())->count().' added this month'],

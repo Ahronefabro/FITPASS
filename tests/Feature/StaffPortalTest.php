@@ -448,6 +448,34 @@ class StaffPortalTest extends TestCase
         $this->actingAs($this->staff())->get(route('reports'))->assertRedirect(route('staff.dashboard'));
     }
 
+    public function test_long_lists_are_paged_ten_at_a_time(): void
+    {
+        foreach (range(1, 12) as $i) {
+            StaffNotification::create(['title' => "Note {$i}", 'body' => "Body {$i}.", 'kind' => 'Manual', 'level' => 'info']);
+            \App\Models\AuditLog::record("did thing {$i}", 'Tester');
+            \App\Models\Staff::create(['name' => sprintf('Staffer %02d', $i), 'role' => 'Staff', 'shift_start' => '06:00', 'status' => 'Active']);
+        }
+
+        $this->actingAs($this->owner());
+
+        // Notifications, newest first, in both portals; the filter is kept.
+        $this->get(route('staff.notifications'))->assertOk()
+            ->assertSee('Showing 1–10 of 12')->assertSee('Body 12.')->assertDontSee('Body 2.');
+        $this->get(route('notifications', ['page' => 2]))->assertOk()
+            ->assertSee('Showing 11–12 of 12')->assertSee('Body 2.')->assertDontSee('Body 12.');
+        $this->get(route('staff.notifications', ['filter' => 'Manual']))->assertSee('filter=Manual&amp;page=2', false);
+
+        // The staff list, by name.
+        $this->get(route('staff.index'))->assertOk()
+            ->assertSee('12 people')->assertSee('Staffer 10')->assertDontSee('Staffer 11');
+        $this->get(route('staff.index', ['page' => 2]))->assertSee('Staffer 12');
+
+        // The audit log, numbered like the rest instead of Newer / Older.
+        $this->get(route('audit-logs'))->assertOk()
+            ->assertSee('Showing 1–10 of 12')->assertSee('did thing 12')->assertDontSee('Older →');
+        $this->get(route('audit-logs', ['page' => 2]))->assertSee('did thing 1');
+    }
+
     public function test_members_can_be_filtered_to_the_expired_in_both_portals(): void
     {
         $this->member(['name' => 'Still Paying']);

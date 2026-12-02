@@ -15,12 +15,6 @@
             <p class="grey">Nothing logged yet.</p>
         @endforelse
 
-        @if ($logs->hasPages())
-            <div class="toolbar">
-                @if ($logs->previousPageUrl()) <a class="chip" href="{{ $logs->previousPageUrl() }}">← Newer</a> @endif
-                <span class="spacer"></span>
-                @if ($logs->nextPageUrl()) <a class="chip" href="{{ $logs->nextPageUrl() }}">Older →</a> @endif
-            </div>
-        @endif
+        @include('partials.pager', ['paginator' => $logs])
     </section>
 @endsection

@@ -255,7 +255,7 @@ class DashboardController extends Controller
         }
 
         return view('owner.audit', [
-            'logs' => AuditLog::latest()->simplePaginate(10),
+            'logs' => AuditLog::latest()->latest('id')->paginate(10),
         ]);
     }
 

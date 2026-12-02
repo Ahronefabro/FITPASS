@@ -11,7 +11,7 @@
         <div class="panel-head">
             <h2 class="icon-title">
                 <span class="material-symbols-outlined">badge</span>Staff List
-                <small class="grey">{{ $staff->count() }} {{ Str::plural('person', $staff->count()) }}</small>
+                <small class="grey">{{ $staff->total() }} {{ Str::plural('person', $staff->total()) }}</small>
             </h2>
             <button class="btn primary" data-open="add-staff">+ Add Staff</button>
         </div>
@@ -58,6 +58,8 @@
                 @endforelse
             </table>
         </div>
+
+        @include('partials.pager', ['paginator' => $staff])
     </section>
 
     <dialog id="add-staff">

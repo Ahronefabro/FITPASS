@@ -31,7 +31,7 @@ class NotificationController extends Controller
             'filters' => array_merge(['All'], StaffNotification::FILTERS),
             'notifications' => StaffNotification::query()
                 ->when($filter !== 'All', fn ($query) => $query->where('kind', $filter))
-                ->latest()->get(),
+                ->latest()->latest('id')->paginate(10)->withQueryString(),
             'unread' => StaffNotification::unread()->count(),
         ]);
     }
