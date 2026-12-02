@@ -45,6 +45,15 @@ class StaffPortalTest extends TestCase
         ]);
     }
 
+    public function test_the_owner_dashboard_has_its_new_name_and_the_old_url_still_works(): void
+    {
+        $this->get('/overview')->assertRedirect('/dashboard');
+
+        $this->actingAs($this->owner())->get(route('dashboard'))->assertOk()
+            ->assertSee('<title>Dashboard · FitPass Gym</title>', false)
+            ->assertDontSee('Overview</a>', false);
+    }
+
     public function test_the_old_staff_login_url_leads_to_the_one_sign_in(): void
     {
         $this->get('/staff/login')->assertRedirect('/login');
@@ -415,7 +424,7 @@ class StaffPortalTest extends TestCase
         $this->actingAs($this->owner());
 
         // Its own page in the sidebar, apart from the audit logs.
-        $this->get(route('overview'))->assertSee(route('reports'))->assertSee(route('audit-logs'));
+        $this->get(route('dashboard'))->assertSee(route('reports'))->assertSee(route('audit-logs'));
         $this->get(route('audit-logs'))->assertOk()->assertDontSee('Download Sales CSV');
         $this->get(route('audit-logs', ['tab' => 'reports']))->assertRedirect(route('reports'));
 
@@ -505,7 +514,7 @@ class StaffPortalTest extends TestCase
         $this->actingAs($this->owner());
 
         // The sidebar link and its unread badge, on any owner page.
-        $this->get(route('overview'))->assertOk()
+        $this->get(route('dashboard'))->assertOk()
             ->assertSee(route('notifications'))
             ->assertSee('notif-badge', false);
 
@@ -606,7 +615,7 @@ class StaffPortalTest extends TestCase
     public function test_signed_in_users_see_the_front_page_scanner_with_a_way_back_to_their_portal(): void
     {
         $this->actingAs($this->staff())->get('/')->assertOk()->assertSee(route('staff.dashboard'), false);
-        $this->actingAs($this->owner())->get('/')->assertOk()->assertSee(route('overview'), false)->assertSee('Owner portal');
+        $this->actingAs($this->owner())->get('/')->assertOk()->assertSee(route('dashboard'), false)->assertSee('Owner portal');
     }
 
     public function test_an_unknown_code_is_rejected(): void

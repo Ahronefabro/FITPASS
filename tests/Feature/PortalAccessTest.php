@@ -50,7 +50,7 @@ class PortalAccessTest extends TestCase
 
     public function test_an_owner_page_sends_a_guest_to_the_sign_in(): void
     {
-        $this->get(route('overview'))->assertRedirect(route('login'));
+        $this->get(route('dashboard'))->assertRedirect(route('login'));
     }
 
     // -----------------------------------------------------------------
@@ -60,7 +60,7 @@ class PortalAccessTest extends TestCase
     public static function landingRoles(): array
     {
         return [
-            'an owner goes to the owner portal' => ['Owner', 'overview'],
+            'an owner goes to the owner portal' => ['Owner', 'dashboard'],
             'staff go to the staff portal' => ['Staff', 'staff.dashboard'],
         ];
     }
@@ -123,7 +123,7 @@ class PortalAccessTest extends TestCase
     {
         $this->actingAs($this->account('Staff'));
 
-        foreach (['overview', 'analytics', 'reports', 'audit-logs', 'members.index', 'staff.index'] as $page) {
+        foreach (['dashboard', 'analytics', 'reports', 'audit-logs', 'members.index', 'staff.index'] as $page) {
             $this->get(route($page))->assertRedirect(route('staff.dashboard'));
         }
     }
@@ -132,7 +132,7 @@ class PortalAccessTest extends TestCase
     {
         $this->actingAs($this->account('Owner'));
 
-        $this->get(route('overview'))->assertOk();
+        $this->get(route('dashboard'))->assertOk();
         $this->get(route('staff.dashboard'))->assertOk();
     }
 
@@ -159,11 +159,11 @@ class PortalAccessTest extends TestCase
         $user = $this->account('Owner');
         $this->actingAs($user);
 
-        $this->get(route('overview'))->assertOk();
+        $this->get(route('dashboard'))->assertOk();
 
         $user->forceFill(['role' => 'Staff'])->save();
 
-        $this->get(route('overview'))->assertRedirect(route('staff.dashboard'));
+        $this->get(route('dashboard'))->assertRedirect(route('staff.dashboard'));
     }
 
     public function test_a_role_taken_away_mid_session_ends_the_session(): void
@@ -225,7 +225,7 @@ class PortalAccessTest extends TestCase
 
         $this->actingAs($this->account('Owner', 'boss'))
             ->get(route('login'))
-            ->assertRedirect(route('overview'));
+            ->assertRedirect(route('dashboard'));
     }
 
     // -----------------------------------------------------------------
@@ -263,7 +263,7 @@ class PortalAccessTest extends TestCase
 
     public function test_portal_pages_are_not_kept_by_the_browser(): void
     {
-        $response = $this->actingAs($this->account('Owner'))->get(route('overview'));
+        $response = $this->actingAs($this->account('Owner'))->get(route('dashboard'));
 
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
     }
@@ -349,6 +349,6 @@ class PortalAccessTest extends TestCase
     {
         $this->directoryRow($this->account('Owner', 'admin'), 'Inactive');
 
-        $this->signIn('admin')->assertRedirect(route('overview'));
+        $this->signIn('admin')->assertRedirect(route('dashboard'));
     }
 }

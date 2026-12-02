@@ -1,6 +1,6 @@
 @php
     $nav = [
-        ['overview', 'dashboard_customize', 'Overview'],
+        ['dashboard', 'dashboard_customize', 'Dashboard'],
         ['analytics', 'show_chart', 'Analytics'],
         ['members.index', 'group', 'Members'],
         ['staff.index', 'assignment_ind', 'Staff Management'],
@@ -26,7 +26,7 @@
 <body>
 <div class="shell">
     <aside class="sidebar" id="sidebar">
-        <a class="brand" href="{{ route('overview') }}">
+        <a class="brand" href="{{ route('dashboard') }}">
             <img src="{{ asset('images/logo.png') }}" alt="" onerror="this.remove()">
             <span><b>FIT<em>PASS</em></b><small>GYM</small></span>
         </a>

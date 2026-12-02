@@ -57,7 +57,7 @@ final class Portal
 
     public static function homeRoute(?string $portal): string
     {
-        return $portal === self::STAFF ? 'staff.dashboard' : 'overview';
+        return $portal === self::STAFF ? 'staff.dashboard' : 'dashboard';
     }
 
     /**

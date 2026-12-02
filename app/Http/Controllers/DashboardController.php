@@ -24,7 +24,7 @@ class DashboardController extends Controller
     /** Revenue that belongs to no plan, and its chart colour. */
     private const EXTRA_REVENUE = ['Walk-in' => '#9E9E9E', 'Other' => '#616161'];
 
-    public function overview(Request $request)
+    public function dashboard(Request $request)
     {
         // A range picked in the dropdown is remembered in the session, so the
         // Analytics page can show the same one. Without a pick, use the last
@@ -65,7 +65,7 @@ class DashboardController extends Controller
         $cards = $this->summaryCards();
         $cards[3] = $this->revenueCard($range, $start, $end, $yearly ? $this->monthlyRevenue($start->year) : null);
 
-        return view('owner.overview', [
+        return view('owner.dashboard', [
             'cards' => $cards,
             'recent' => CheckIn::with('member')->latest('time_in')->take(5)->get(),
             'ranges' => self::RANGES,
@@ -80,7 +80,7 @@ class DashboardController extends Controller
         ]);
     }
 
-    /** The range chosen on the Overview dropdown (remembered in the session), default This Month. */
+    /** The range chosen on the Dashboard dropdown (remembered in the session), default This Month. */
     private function currentRange(): string
     {
         $range = session('dashboard_range');
@@ -237,7 +237,7 @@ class DashboardController extends Controller
         $top = max($growth->max(), 1);
         $points = $growth->values()->map(fn ($count, $i) => [$i * 20, round(90 - $count / $top * 80)]);
 
-        // The revenue card uses the same range as the Overview dropdown.
+        // The revenue card uses the same range as the Dashboard dropdown.
         $range = $this->currentRange();
         [$rangeStart, $rangeEnd] = $this->rangeWindow($range);
         $cards = $this->summaryCards();

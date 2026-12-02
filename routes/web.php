@@ -46,6 +46,9 @@ Route::redirect('/staff/login', '/login');
 // tablet say, now open the front-page scanner.
 Route::redirect('/staff/scanner', '/');
 
+// The owner's Dashboard used to be called Overview, at /overview.
+Route::redirect('/overview', '/dashboard');
+
 // ---------------------------------------------------------------------
 // The front page: the member QR scanner, open without signing in, so the gate
 // tablet only has to load fitpass.site. It is the only scanner; its scans land
@@ -74,7 +77,7 @@ Route::middleware('auth')->group(function () {
 // ---------------------------------------------------------------------
 
 Route::middleware(['auth', 'portal:owner'])->group(function () {
-    Route::get('/overview', [DashboardController::class, 'overview'])->name('overview');
+    Route::get('/dashboard', [DashboardController::class, 'dashboard'])->name('dashboard');
     Route::get('/analytics', [DashboardController::class, 'analytics'])->name('analytics');
     Route::get('/reports', [ReportController::class, 'index'])->name('reports');
     Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');

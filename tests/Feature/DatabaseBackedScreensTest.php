@@ -118,7 +118,7 @@ class DatabaseBackedScreensTest extends TestCase
 
         $this->actingAs($this->owner());
 
-        $this->get(route('overview'))->assertSee('Revenue This Month')->assertSee('₱1,000');
+        $this->get(route('dashboard'))->assertSee('Revenue This Month')->assertSee('₱1,000');
         $this->get(route('analytics'))->assertOk()
             ->assertSee('₱1,000 this month')
             ->assertSee('Walk-in')
@@ -134,7 +134,7 @@ class DatabaseBackedScreensTest extends TestCase
         config(['mail.default' => 'log']);
         CheckIn::create(['member_id' => $this->member()->id, 'time_in' => now()->subMinutes(5), 'method' => 'QR Code']);
 
-        $this->actingAs($this->owner())->get(route('overview'))->assertOk()
+        $this->actingAs($this->owner())->get(route('dashboard'))->assertOk()
             ->assertViewHas('systems', fn ($systems) => collect($systems)->keyBy(0)->pipe(fn ($rows) =>
                 $rows['QR Scanner'][1] === '5 minutes ago'
                 && $rows['Last payment'][1] === 'None yet'
