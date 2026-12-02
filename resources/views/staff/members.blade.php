@@ -14,7 +14,7 @@
 
     @if ($pending->isNotEmpty())
         <section class="panel alt">
-            <h2>App Sign-ups Waiting for Payment</h2>
+            <h2 class="icon-title"><span class="material-symbols-outlined">hourglass_top</span>App Sign-ups Waiting for Payment</h2>
             <div class="table-wrap">
                 <table>
                     <tr><th>Name</th><th>Type</th><th>Contact</th><th>Signed up</th><th>Amount</th><th class="right">Action</th></tr>
@@ -53,7 +53,7 @@
     @endif
 
     <section class="panel alt member-list">
-        <h2>Member List</h2>
+        <h2 class="icon-title"><span class="material-symbols-outlined">group</span>Member List</h2>
 
         <div class="toolbar">
             @foreach (['All', ...$plans, 'Expiring soon', 'Expired'] as $option)

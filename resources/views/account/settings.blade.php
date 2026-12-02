@@ -8,7 +8,7 @@
 <div class="account-grid">
     <form class="account-card" method="POST" action="{{ route('account.details') }}">
         @csrf @method('PATCH')
-        <h2>Account details</h2>
+        <h2 class="icon-title"><span class="material-symbols-outlined">manage_accounts</span>Account details</h2>
 
         <label>Username
             <input type="text" name="username" value="{{ old('username', auth()->user()->username) }}" autocomplete="username" required>
@@ -31,7 +31,7 @@
 
     <form class="account-card" method="POST" action="{{ route('account.password') }}">
         @csrf @method('PATCH')
-        <h2>Change password</h2>
+        <h2 class="icon-title"><span class="material-symbols-outlined">lock</span>Change password</h2>
 
         <label>Current password
             @include('partials.password-input', ['name' => 'current_password', 'autocomplete' => 'current-password'])

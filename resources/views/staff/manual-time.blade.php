@@ -37,7 +37,7 @@
             usort($sessions, fn ($a, $b) => ($b['out'] ?? $b['in'])->getTimestamp() <=> ($a['out'] ?? $a['in'])->getTimestamp());
         @endphp
 
-        <h2>Recent Manual Entries <small>today · {{ count($sessions) }} {{ count($sessions) === 1 ? 'visit' : 'visits' }}</small></h2>
+        <h2 class="icon-title"><span class="material-symbols-outlined">edit_note</span>Recent Manual Entries <small>today · {{ count($sessions) }} {{ count($sessions) === 1 ? 'visit' : 'visits' }}</small></h2>
 
         <div class="visits" id="entriesTable">
             <div class="visits__head">

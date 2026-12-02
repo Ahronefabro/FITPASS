@@ -7,7 +7,7 @@
 
     <div class="grid g-2-3">
         <section class="panel">
-            <h2>Recent Check-ins</h2>
+            <h2 class="icon-title"><span class="material-symbols-outlined">history</span>Recent Check-ins</h2>
             <table class="plain">
                 <tr><th>Name</th><th>Type</th><th>Time</th><th>Method</th></tr>
                 @forelse ($recent as $log)
@@ -26,7 +26,7 @@
 
         <section class="panel">
             <div class="panel-head">
-                <h2>Check-ins Overview</h2>
+                <h2 class="icon-title"><span class="material-symbols-outlined">bar_chart</span>Check-ins Overview</h2>
                 <form>
                     <select name="range" onchange="this.form.submit()">
                         @foreach ($ranges as $key => $label)
@@ -45,7 +45,7 @@
 
     <div class="grid g-3">
         <section class="panel">
-            <h2>Top Performing Days</h2>
+            <h2 class="icon-title"><span class="material-symbols-outlined">emoji_events</span>Top Performing Days</h2>
             @forelse ($topDays as $day => $total)
                 <div class="row"><span>{{ $loop->iteration }}. {{ \Illuminate\Support\Carbon::parse($day)->format('M j, Y') }}</span><b>{{ $total }}</b></div>
             @empty
@@ -55,7 +55,7 @@
 
         <section class="panel">
             <div class="panel-head">
-                <h2>Members by Type</h2>
+                <h2 class="icon-title"><span class="material-symbols-outlined">pie_chart</span>Members by Type</h2>
                 <small class="grey">{{ $members }} {{ Str::plural('member', $members) }}</small>
             </div>
 
@@ -89,7 +89,7 @@
         </section>
 
         <section class="panel">
-            <h2>System Status</h2>
+            <h2 class="icon-title"><span class="material-symbols-outlined">monitor_heart</span>System Status</h2>
             @foreach ($systems as [$system, $state, $tone])
                 <div class="row"><span>{{ $system }}</span><b class="{{ $tone }}">{{ $state }}</b></div>
             @endforeach

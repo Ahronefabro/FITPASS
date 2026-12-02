@@ -521,3 +521,7 @@ a.pager__btn:hover { border-color: #22c55e; color: #22c55e; }
 .icon-title, .panel-head h2.icon-title { display: flex; align-items: center; gap: 8px; }
 .icon-title > .material-symbols-outlined { flex: none; color: var(--green); font-size: 20px; }
 .icon-title small { margin-left: 2px; }
+
+/* Summary card icon, in a tinted square at the top right. */
+.card .card-icon { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: rgba(0, 255, 102, .1); color: var(--green); font-size: 21px; }
+.card:has(.card-icon) > span:not(.card-icon) { display: block; padding-right: 46px; }

@@ -8,7 +8,7 @@
     @include('partials.cards')
 
     <section class="panel alt">
-        <h2>All Members</h2>
+        <h2 class="icon-title"><span class="material-symbols-outlined">group</span>All Members</h2>
         <div class="toolbar">
             @foreach (['All', ...$plans, 'Expiring soon', 'Expired'] as $option)
                 <a href="{{ route('members.index', ['filter' => $option, 'view' => $view]) }}" @class(['chip', 'active' => $filter === $option])>{{ $option }}</a>
@@ -56,7 +56,7 @@
     {{-- What each plan costs. New sign-ups, at the desk and in the app, are charged these. --}}
     <section class="panel alt">
         <div class="panel-head">
-            <h2>Plans &amp; Prices</h2>
+            <h2 class="icon-title"><span class="material-symbols-outlined">sell</span>Plans &amp; Prices</h2>
             <button class="btn primary" data-open="add-plan">+ Add Plan</button>
         </div>
         <div class="table-wrap">

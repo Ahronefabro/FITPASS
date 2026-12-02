@@ -5,7 +5,7 @@
     <h1>Payments</h1>
 
     <section class="panel alt">
-        <h2>Payment Records</h2>
+        <h2 class="icon-title"><span class="material-symbols-outlined">payments</span>Payment Records</h2>
         <div class="toolbar">
             @foreach ($filters as $option)
                 <a href="{{ route('staff.payments', ['filter' => $option]) }}" @class(['chip', 'active' => $filter === $option])>{{ $option }}</a>

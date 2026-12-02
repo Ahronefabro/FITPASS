@@ -7,7 +7,7 @@
 
     <div class="grid g-2-3">
         <section class="panel">
-            <h2>Recent Check-ins</h2>
+            <h2 class="icon-title"><span class="material-symbols-outlined">history</span>Recent Check-ins</h2>
             <table class="plain">
                 <tr><th>Name</th><th>Type</th><th>Time</th><th>Method</th></tr>
                 @forelse ($recent as $event)
@@ -26,7 +26,7 @@
 
         <section class="panel">
             <div class="panel-head">
-                <h2>Check-ins Overview</h2>
+                <h2 class="icon-title"><span class="material-symbols-outlined">bar_chart</span>Check-ins Overview</h2>
                 <form method="GET" action="{{ route('staff.dashboard') }}">
                     <select name="range" onchange="this.form.submit()">
                         @foreach ($ranges as $key => $label)
@@ -57,7 +57,7 @@
 
     <section class="panel">
         <div class="panel-head">
-            <h2>Today's Logs</h2>
+            <h2 class="icon-title"><span class="material-symbols-outlined">receipt_long</span>Today's Logs</h2>
             <a class="link" href="{{ route('staff.checkins') }}">View All</a>
         </div>
         @foreach ($totals as $title => $value)

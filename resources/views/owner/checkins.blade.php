@@ -6,7 +6,7 @@
     @include('partials.cards')
 
     <section class="panel alt">
-        <h2>Today's Attendance</h2>
+        <h2 class="icon-title"><span class="material-symbols-outlined">how_to_reg</span>Today's Attendance</h2>
         <div class="toolbar">
             @foreach (['All', 'QR-code', 'Manual', 'Currently In'] as $option)
                 <a href="{{ route('checkins.index', ['filter' => $option]) }}" @class(['chip', 'active' => $filter === $option])>{{ $option }}</a>

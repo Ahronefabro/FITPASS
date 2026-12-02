@@ -6,8 +6,8 @@
 
     <section class="panel">
         <div class="panel-head">
-            <h2>
-                All Notifications
+            <h2 class="icon-title">
+                <span class="material-symbols-outlined">notifications</span>All Notifications
                 @if ($unread)
                     <span class="badge green">{{ $unread }} new</span>
                 @endif
