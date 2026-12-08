@@ -152,6 +152,8 @@ dialog.logout p { margin: 0 0 18px; color: var(--grey); font-size: 13px; line-he
 .logout-actions .btn .material-symbols-outlined { font-size: 18px; }
 .btn.danger { background: rgba(255, 82, 82, .14); border-color: var(--red); color: var(--red); }
 .btn.danger:hover { background: var(--red); color: #000; }
+dialog.confirm.green { border-top-color: var(--green); }
+dialog.confirm.green .logout-icon { border-color: var(--green); background: rgba(0, 255, 102, .12); color: var(--green); }
 dialog h2 { margin-bottom: 18px; color: var(--green); letter-spacing: 1.2px; }
 label { display: block; margin-bottom: 14px; color: var(--grey); font-size: 13px; }
 label input, label select { display: block; width: 100%; margin-top: 6px; padding: 12px; background: var(--panel); border: 1px solid rgba(255, 255, 255, .24); border-radius: 8px; color: #fff; outline: 0; }

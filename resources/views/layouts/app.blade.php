@@ -72,6 +72,7 @@
 </div>
 
 @include('partials.logout-dialog')
+@include('partials.confirm-dialog')
 
 @if (session('status'))
     <div class="toast">{{ session('status') }}</div>
@@ -93,11 +94,6 @@
         if (e.target.matches('dialog.logout') && outside(e)) e.target.close();
         // On phones the sidebar slides in over the page.
         if (e.target.closest('[data-nav-toggle]')) document.body.classList.toggle('nav-open');
-    });
-
-    // Forms with data-confirm ask before submitting.
-    document.addEventListener('submit', e => {
-        if (e.target.dataset.confirm && !confirm(e.target.dataset.confirm)) e.preventDefault();
     });
 
     // On phones each table row is shown as a card, so label every cell with its column heading.

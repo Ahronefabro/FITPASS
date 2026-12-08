@@ -44,7 +44,8 @@
                                         @endforeach
                                     </form>
                                     <hr>
-                                    <form method="POST" action="{{ route('staff.destroy', $person) }}" data-confirm="Remove {{ $person->name }}? This cannot be undone.">
+                                    <form method="POST" action="{{ route('staff.destroy', $person) }}" data-confirm="Remove {{ $person->name }} from the staff list? Their account will be deleted and this cannot be undone."
+                                        data-confirm-title="DELETE STAFF?" data-confirm-button="DELETE" data-confirm-icon="delete">
                                         @csrf @method('DELETE')
                                         <button class="red"><span class="material-symbols-outlined">delete</span>Delete</button>
                                     </form>

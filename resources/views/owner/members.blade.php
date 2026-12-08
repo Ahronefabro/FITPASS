@@ -80,7 +80,7 @@
                                 <button form="plan-form-{{ $row->id }}" class="btn small">Save</button>
                                 {{-- Members keep the plan's name, so a plan in use cannot go. --}}
                                 @if ($row->members_count === 0)
-                                    <form method="POST" action="{{ route('plans.destroy', $row) }}" data-confirm="Delete the {{ $row->name }} plan?">
+                                    <form method="POST" action="{{ route('plans.destroy', $row) }}" data-confirm="Delete the {{ $row->name }} plan? This cannot be undone." data-confirm-title="DELETE PLAN?" data-confirm-button="DELETE" data-confirm-icon="delete">
                                         @csrf @method('DELETE')
                                         <button class="btn small danger">Delete</button>
                                     </form>

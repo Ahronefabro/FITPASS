@@ -30,7 +30,8 @@
                             <td>₱{{ number_format($prices[$member->plan]) }}</td>
                             <td class="right">
                                 <form class="inline" method="POST" action="{{ route('staff.members.approve', $member->id) }}"
-                                    data-confirm="Confirm ₱{{ number_format($prices[$member->plan]) }} payment from {{ $member->name }}?">
+                                    data-confirm="Confirm ₱{{ number_format($prices[$member->plan]) }} payment from {{ $member->name }}?"
+                                    data-confirm-title="CONFIRM PAYMENT?" data-confirm-button="CONFIRM" data-confirm-icon="payments" data-confirm-tone="green">
                                     @csrf
                                     <select name="method" aria-label="Payment method">
                                         @foreach ($methods as $method)
@@ -40,7 +41,8 @@
                                     <button class="btn primary">CONFIRM PAYMENT</button>
                                 </form>
                                 <form class="inline" method="POST" action="{{ route('staff.members.reject', $member->id) }}"
-                                    data-confirm="Remove the sign-up from {{ $member->name }}?">
+                                    data-confirm="Remove the sign-up from {{ $member->name }}?"
+                                    data-confirm-title="REJECT SIGN-UP?" data-confirm-button="REJECT" data-confirm-icon="person_remove">
                                     @csrf @method('DELETE')
                                     <button class="icon-btn red" title="Reject"><span class="material-symbols-outlined">delete</span></button>
                                 </form>
@@ -108,7 +110,7 @@
                                 <span class="material-symbols-outlined">edit</span>
                             </button>
                             <form class="inline" method="POST" action="{{ route('staff.members.destroy', $member) }}"
-                                data-confirm="Delete {{ $member->name }}?">
+                                data-confirm="Delete {{ $member->name }}? Their membership and visit history will be removed." data-confirm-title="DELETE MEMBER?" data-confirm-button="DELETE" data-confirm-icon="delete">
                                 @csrf @method('DELETE')
                                 <button class="icon-btn red" title="Delete"><span class="material-symbols-outlined">delete</span></button>
                             </form>
@@ -154,7 +156,7 @@
                                     <span class="material-symbols-outlined">edit</span>
                                 </button>
                                 <form class="inline" method="POST" action="{{ route('staff.members.destroy', $member) }}"
-                                    data-confirm="Delete {{ $member->name }}?">
+                                    data-confirm="Delete {{ $member->name }}? Their membership and visit history will be removed." data-confirm-title="DELETE MEMBER?" data-confirm-button="DELETE" data-confirm-icon="delete">
                                     @csrf @method('DELETE')
                                     <button class="icon-btn red" title="Delete"><span class="material-symbols-outlined">delete</span></button>
                                 </form>
