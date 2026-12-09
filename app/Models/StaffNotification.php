@@ -22,9 +22,9 @@ class StaffNotification extends Model
         'info' => ['info', 'blue'],
     ];
 
-    protected $fillable = ['title', 'body', 'kind', 'level', 'read_at'];
+    protected $fillable = ['title', 'body', 'kind', 'level', 'read_at', 'owner_read_at'];
 
-    protected $casts = ['read_at' => 'datetime'];
+    protected $casts = ['read_at' => 'datetime', 'owner_read_at' => 'datetime'];
 
     /**
      * Posts a notification for the staff. [$method] is how the visit was
@@ -57,9 +57,23 @@ class StaffNotification extends Model
         return $recent ? null : static::post($title, $body, $method, $level);
     }
 
-    public function scopeUnread(Builder $query): void
+    /**
+     * Each portal keeps its own read state, so marking a notification read in
+     * one portal leaves it unread in the other. [$portal] is 'staff' or 'owner'.
+     */
+    public static function readColumn(string $portal): string
     {
-        $query->whereNull('read_at');
+        return $portal === 'owner' ? 'owner_read_at' : 'read_at';
+    }
+
+    public function scopeUnreadIn(Builder $query, string $portal): void
+    {
+        $query->whereNull(self::readColumn($portal));
+    }
+
+    public function isReadIn(string $portal): bool
+    {
+        return $this->{self::readColumn($portal)} !== null;
     }
 
     public function getIconAttribute(): string
@@ -70,10 +84,5 @@ class StaffNotification extends Model
     public function getColourAttribute(): string
     {
         return self::LEVELS[$this->level][1] ?? 'grey';
-    }
-
-    public function getIsReadAttribute(): bool
-    {
-        return $this->read_at !== null;
     }
 }

@@ -28,7 +28,7 @@
     </section>
 
     @forelse ($notifications as $notification)
-        <section @class(['panel', 'note', 'read' => $notification->is_read])>
+        <section @class(['panel', 'note', 'read' => $notification->isReadIn($portal)])>
             <span @class(['note-icon', $notification->colour])>
                 <span class="material-symbols-outlined">{{ $notification->icon }}</span>
             </span>
@@ -37,7 +37,7 @@
                 <p>{{ $notification->body }}</p>
                 <small>{{ $notification->created_at->diffForHumans() }}</small>
             </div>
-            @unless ($notification->is_read)
+            @unless ($notification->isReadIn($portal))
                 <form method="POST" action="{{ route($routes.'.read-one', $notification) }}">
                     @csrf
                     <button class="icon-btn" title="Mark as read" aria-label="Mark as read">

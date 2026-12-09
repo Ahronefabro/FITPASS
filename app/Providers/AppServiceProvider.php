@@ -37,13 +37,14 @@ class AppServiceProvider extends ServiceProvider
         // Share the red badge counts with the staff layout: unread notifications,
         // and app sign-ups still waiting for staff to confirm the payment.
         View::composer('staff.layout', function ($view) {
-            $view->with('unreadCount', Auth::check() ? StaffNotification::unread()->count() : 0);
+            $view->with('unreadCount', Auth::check() ? StaffNotification::unreadIn('staff')->count() : 0);
             $view->with('pendingCount', Auth::check() ? Member::pending()->count() : 0);
         });
 
-        // The owner portal shows the same unread count on its Notifications link.
+        // The owner portal counts its own unread notifications, which the staff
+        // marking theirs read does not change.
         View::composer('layouts.app', function ($view) {
-            $view->with('unreadCount', Auth::check() ? StaffNotification::unread()->count() : 0);
+            $view->with('unreadCount', Auth::check() ? StaffNotification::unreadIn('owner')->count() : 0);
         });
     }
 }

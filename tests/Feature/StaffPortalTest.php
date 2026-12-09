@@ -530,7 +530,7 @@ class StaffPortalTest extends TestCase
         $this->post(route('staff.notifications.read-one', $first))->assertRedirect();
 
         $this->assertNotNull($first->fresh()->read_at);
-        $this->assertSame(1, StaffNotification::unread()->count());
+        $this->assertSame(1, StaffNotification::unreadIn('staff')->count());
     }
 
     public function test_the_owner_portal_shows_the_qr_notifications_too(): void
@@ -553,7 +553,7 @@ class StaffPortalTest extends TestCase
         $this->getJson(route('notifications.count'))->assertJson(['count' => 1]);
 
         $this->post(route('notifications.read-one', $note))->assertRedirect();
-        $this->assertNotNull($note->fresh()->read_at);
+        $this->assertNotNull($note->fresh()->owner_read_at);
     }
 
     public function test_staff_cannot_open_the_owner_notifications(): void
@@ -835,7 +835,30 @@ class StaffPortalTest extends TestCase
             ->post(route('staff.notifications.read'))
             ->assertSessionHas('status');
 
-        $this->assertSame(0, StaffNotification::unread()->count());
+        $this->assertSame(0, StaffNotification::unreadIn('staff')->count());
+    }
+
+    public function test_staff_marking_all_read_leaves_the_owner_notifications_unread(): void
+    {
+        $note = StaffNotification::create(['title' => 'A', 'body' => 'B', 'kind' => 'Manual', 'level' => 'warning']);
+
+        $this->actingAs($this->staff())->post(route('staff.notifications.read'));
+        $this->post(route('staff.notifications.read-one', $note));
+
+        $this->assertSame(0, StaffNotification::unreadIn('staff')->count());
+        $this->assertSame(1, StaffNotification::unreadIn('owner')->count());
+
+        // The owner still sees it unread, with its badge.
+        $this->actingAs($this->owner());
+        $this->getJson(route('notifications.count'))->assertJson(['count' => 1]);
+        $this->get(route('notifications'))->assertSee(route('notifications.read-one', $note));
+
+        // And the owner marking theirs read does not touch the staff's.
+        StaffNotification::create(['title' => 'C', 'body' => 'D', 'kind' => 'QR-code', 'level' => 'info']);
+        $this->post(route('notifications.read'));
+
+        $this->assertSame(0, StaffNotification::unreadIn('owner')->count());
+        $this->assertSame(1, StaffNotification::unreadIn('staff')->count());
     }
 
     public function test_signing_out_returns_to_the_sign_in(): void
