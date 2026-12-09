@@ -53,11 +53,11 @@
             <div class="tiles">
                 @foreach ($members as $member)
                     {{-- The same details as the table: plan, type, joined and expires. --}}
-                    <article class="tile tile--card">
+                    <article class="tile tile--card tile--{{ $tones[$member->status] }}">
                         <div class="tile__top">
                             <span class="avatar">{{ $member->initials }}</span>
                             <div class="tile__id">
-                                <b>{{ $member->name }}</b>
+                                <b title="{{ $member->name }}">{{ $member->name }}</b>
                                 <small>{{ $member->plan }}</small>
                             </div>
                             <span @class(['badge', $tones[$member->status]])>{{ $member->status }}</span>
@@ -186,6 +186,59 @@
     @endif
 
     <style>
+        /* ---------- Grid view member cards ---------- */
+        .tiles {
+            display: grid; gap: 16px;
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+        }
+        .tile--card {
+            --accent: #22c55e;
+            position: relative; display: flex; flex-direction: column; gap: 16px;
+            min-width: 0; overflow: hidden; padding: 18px 18px 16px;
+            border-radius: 16px; border: 1px solid #2f343d;
+            transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+        }
+        .tile--card.tile--orange { --accent: #f59e0b; }
+        .tile--card.tile--red    { --accent: #ef4444; }
+        /* thin status stripe along the top edge */
+        .tile--card::before {
+            content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+            background: var(--accent); opacity: .85;
+        }
+        .tile--card:hover {
+            transform: translateY(-2px); border-color: var(--accent);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+        }
+
+        /* Header: avatar, name + plan, status badge */
+        .tile--card .tile__top { display: flex; align-items: center; gap: 12px; }
+        .tile--card .avatar,
+        .tile--card .badge { flex: none; }
+        .tile--card .badge { white-space: nowrap; }
+        .tile--card .tile__id { flex: 1 1 0; min-width: 0; }
+        .tile--card .tile__id b {
+            display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+            overflow: hidden; overflow-wrap: anywhere; line-height: 1.25;
+        }
+        .tile--card .tile__id small { display: block; margin-top: 2px; }
+
+        /* Details: Type on its own row, Joined / Expires side by side */
+        .tile--card .tile__info {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px 16px; margin: 0; margin-top: auto;
+            padding-top: 14px; border-top: 1px solid #2a2f38;
+        }
+        .tile--card .tile__info > div { min-width: 0; }
+        .tile--card .tile__info > div:first-child { grid-column: 1 / -1; }
+        .tile--card .tile__info dt {
+            margin: 0 0 3px; font-size: 11px; font-weight: 600;
+            letter-spacing: .08em; text-transform: uppercase; color: #8b93a1;
+        }
+        .tile--card .tile__info dd {
+            margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3;
+            overflow-wrap: anywhere;
+        }
+
         /* Search icon that expands into a box */
         .searchbox {
             display: flex; align-items: center; height: 42px; border-radius: 12px;
