@@ -2,7 +2,10 @@
 @section('title', 'Members')
 
 @section('content')
-    @php $tones = ['Active' => 'green', 'Expiring soon' => 'orange', 'Expired' => 'red']; @endphp
+    @php
+        $tones = ['Active' => 'green', 'Expiring soon' => 'orange', 'Expired' => 'red'];
+        $q = request('q');   // current search text, carried through the chips, toggle and pager
+    @endphp
 
     <h1>Members</h1>
     @include('partials.cards')
@@ -11,17 +14,41 @@
         <h2 class="icon-title"><span class="material-symbols-outlined">group</span>All Members</h2>
         <div class="toolbar">
             @foreach (['All', ...$plans, 'Expiring soon', 'Expired'] as $option)
-                <a href="{{ route('members.index', ['filter' => $option, 'view' => $view]) }}" @class(['chip', 'active' => $filter === $option])>{{ $option }}</a>
+                <a href="{{ route('members.index', ['filter' => $option, 'view' => $view, 'q' => $q]) }}" @class(['chip', 'active' => $filter === $option])>{{ $option }}</a>
             @endforeach
             <span class="spacer"></span>
+
+            {{-- Search icon that expands into a box; keeps the current filter chip and Table/Grid view --}}
+            <form method="GET" action="{{ route('members.index') }}" role="search"
+                  @class(['searchbox', 'open' => filled($q)])>
+                <button type="button" class="searchbox__toggle" title="Search members" aria-label="Search members">
+                    <span class="material-symbols-outlined">search</span>
+                </button>
+                <input type="search" name="q" value="{{ $q }}"
+                       placeholder="Name, contact, or code…" aria-label="Search members" autocomplete="off">
+                <input type="hidden" name="filter" value="{{ $filter }}">
+                <input type="hidden" name="view" value="{{ $view }}">
+                @if (filled($q))
+                    <a href="{{ route('members.index', ['filter' => $filter, 'view' => $view]) }}" class="searchbox__clear" title="Clear search">
+                        <span class="material-symbols-outlined">close</span>
+                    </a>
+                @endif
+            </form>
+
             <span class="toggle">
-                <a href="{{ route('members.index', ['filter' => $filter, 'view' => 'table']) }}" @class(['active' => $view === 'table'])>Table</a>
-                <a href="{{ route('members.index', ['filter' => $filter, 'view' => 'grid']) }}" @class(['active' => $view === 'grid'])>Grid</a>
+                <a href="{{ route('members.index', ['filter' => $filter, 'view' => 'table', 'q' => $q]) }}" @class(['active' => $view === 'table'])>Table</a>
+                <a href="{{ route('members.index', ['filter' => $filter, 'view' => 'grid', 'q' => $q]) }}" @class(['active' => $view === 'grid'])>Grid</a>
             </span>
         </div>
 
         @if ($members->isEmpty())
-            <p class="grey">No members match this filter.</p>
+            <p class="grey">
+                @if (filled($q))
+                    No members match “{{ $q }}”.
+                @else
+                    No members match this filter.
+                @endif
+            </p>
         @elseif ($view === 'grid')
             <div class="tiles">
                 @foreach ($members as $member)
@@ -157,4 +184,67 @@
     @if ($errors->plan->any())
         <script>document.getElementById('add-plan').showModal();</script>
     @endif
+
+    <style>
+        /* Search icon that expands into a box */
+        .searchbox {
+            display: flex; align-items: center; height: 42px; border-radius: 12px;
+            background: #12141a; border: 1px solid #2f343d; overflow: hidden;
+            transition: border-color .15s;
+        }
+        .searchbox:hover,
+        .searchbox.open { border-color: #22c55e; }
+
+        .searchbox__toggle {
+            display: grid; place-items: center; width: 40px; height: 40px; flex: none;
+            padding: 0; background: none; border: 0; color: #9ca3af; cursor: pointer;
+            transition: color .15s;
+        }
+        .searchbox:hover .searchbox__toggle,
+        .searchbox.open .searchbox__toggle { color: #22c55e; }
+
+        .searchbox input[type="search"] {
+            width: 0; opacity: 0; padding: 0; border: 0; outline: 0;
+            background: transparent; color: #fff; font-size: 14px;
+            transition: width .2s ease, opacity .2s ease;
+        }
+        .searchbox.open input[type="search"] { width: 220px; opacity: 1; }
+        .searchbox input::placeholder { color: #6b7280; }
+
+        .searchbox__clear {
+            display: none; place-items: center; width: 32px; flex: none;
+            color: #8b93a1; text-decoration: none;
+        }
+        .searchbox.open .searchbox__clear { display: grid; }
+        .searchbox__clear:hover { color: #fff; }
+
+        @media (max-width: 600px) {
+            .searchbox.open input[type="search"] { width: 150px; }
+        }
+    </style>
+
+    <script>
+        // Search icon: click to open, click again to search (or close if empty)
+        (() => {
+            const searchBox = document.querySelector('.searchbox');
+            if (!searchBox) return;
+
+            const searchInput = searchBox.querySelector('input[name="q"]');
+            const closeIfEmpty = () => {
+                if (searchInput.value.trim() === '') searchBox.classList.remove('open');
+            };
+
+            searchBox.querySelector('.searchbox__toggle').addEventListener('click', () => {
+                if (searchBox.classList.contains('open')) {
+                    searchInput.value.trim() ? searchBox.requestSubmit() : closeIfEmpty();
+                } else {
+                    searchBox.classList.add('open');
+                    searchInput.focus();
+                }
+            });
+
+            searchInput.addEventListener('keydown', e => { if (e.key === 'Escape') { closeIfEmpty(); searchInput.blur(); } });
+            document.addEventListener('click', e => { if (!searchBox.contains(e.target)) closeIfEmpty(); });
+        })();
+    </script>
 @endsection
