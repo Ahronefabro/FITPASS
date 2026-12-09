@@ -62,6 +62,24 @@
                 <a href="{{ $link(['filter' => $option]) }}" @class(['chip', 'active' => $filter === $option])>{{ $option }}</a>
             @endforeach
             <span class="spacer"></span>
+
+            {{-- Search icon that expands into a box; keeps the current filter chip and Table/Grid view --}}
+            <form method="GET" action="{{ url()->current() }}" role="search"
+                  @class(['searchbox', 'open' => filled(request('q'))])>
+                <button type="button" class="searchbox__toggle" title="Search members" aria-label="Search members">
+                    <span class="material-symbols-outlined">search</span>
+                </button>
+                <input type="search" name="q" value="{{ request('q') }}"
+                       placeholder="Name, contact, or code…" aria-label="Search members" autocomplete="off">
+                @if (request('filter')) <input type="hidden" name="filter" value="{{ request('filter') }}"> @endif
+                @if (request('view'))   <input type="hidden" name="view" value="{{ request('view') }}"> @endif
+                @if (filled(request('q')))
+                    <a href="{{ $link(['q' => null]) }}" class="searchbox__clear" title="Clear search">
+                        <span class="material-symbols-outlined">close</span>
+                    </a>
+                @endif
+            </form>
+
             <span class="toggle">
                 <a href="{{ $link(['view' => 'table']) }}" @class(['active' => $view === 'table'])>Table</a>
                 <a href="{{ $link(['view' => 'grid']) }}" @class(['active' => $view === 'grid'])>Grid</a>
@@ -69,7 +87,13 @@
         </div>
 
         @if ($members->isEmpty())
-            <p class="grey">No members match this filter.</p>
+            <p class="grey">
+                @if (filled(request('q')))
+                    No members match “{{ request('q') }}”.
+                @else
+                    No members match this filter.
+                @endif
+            </p>
 
         @elseif ($view === 'grid')
             <div class="tiles">
@@ -292,6 +316,38 @@
         .member-list .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
         .member-list .spacer { flex: 1; }
 
+        /* Search icon that expands into a box */
+        .member-list .searchbox {
+            display: flex; align-items: center; height: 42px; border-radius: 12px;
+            background: #12141a; border: 1px solid #2f343d; overflow: hidden;
+            transition: border-color .15s;
+        }
+        .member-list .searchbox:hover,
+        .member-list .searchbox.open { border-color: #22c55e; }
+
+        .member-list .searchbox__toggle {
+            display: grid; place-items: center; width: 40px; height: 40px; flex: none;
+            padding: 0; background: none; border: 0; color: #9ca3af; cursor: pointer;
+            transition: color .15s;
+        }
+        .member-list .searchbox:hover .searchbox__toggle,
+        .member-list .searchbox.open .searchbox__toggle { color: #22c55e; }
+
+        .member-list .searchbox input[type="search"] {
+            width: 0; opacity: 0; padding: 0; border: 0; outline: 0;
+            background: transparent; color: #fff; font-size: 14px;
+            transition: width .2s ease, opacity .2s ease;
+        }
+        .member-list .searchbox.open input[type="search"] { width: 220px; opacity: 1; }
+        .member-list .searchbox input::placeholder { color: #6b7280; }
+
+        .member-list .searchbox__clear {
+            display: none; place-items: center; width: 32px; flex: none;
+            color: #8b93a1; text-decoration: none;
+        }
+        .member-list .searchbox.open .searchbox__clear { display: grid; }
+        .member-list .searchbox__clear:hover { color: #fff; }
+
         .member-list .chip {
             padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
             color: #e5e7eb; text-decoration: none; border: 1px solid #343944;
@@ -346,6 +402,7 @@
         @media (max-width: 600px) {
             .member-list .tiles { grid-template-columns: 1fr; }
             .member-list .pager { justify-content: center; }
+            .member-list .searchbox.open input[type="search"] { width: 150px; }
         }
     </style>
 @endsection
@@ -427,5 +484,26 @@
         form.elements.contact.value = button.dataset.contact ?? '';
         form.elements.plan.value = button.dataset.plan ?? '';
     });
+
+    // Search icon: click to open, click again to search (or close if empty)
+    const searchBox = document.querySelector('.member-list .searchbox');
+    if (searchBox) {
+        const searchInput = searchBox.querySelector('input[name="q"]');
+        const closeIfEmpty = () => {
+            if (searchInput.value.trim() === '') searchBox.classList.remove('open');
+        };
+
+        searchBox.querySelector('.searchbox__toggle').addEventListener('click', () => {
+            if (searchBox.classList.contains('open')) {
+                searchInput.value.trim() ? searchBox.requestSubmit() : closeIfEmpty();
+            } else {
+                searchBox.classList.add('open');
+                searchInput.focus();
+            }
+        });
+
+        searchInput.addEventListener('keydown', e => { if (e.key === 'Escape') { closeIfEmpty(); searchInput.blur(); } });
+        document.addEventListener('click', e => { if (!searchBox.contains(e.target)) closeIfEmpty(); });
+    }
 </script>
 @endpush

@@ -19,6 +19,7 @@ class MemberController extends Controller
         $plans  = Plan::names();
         $filter = $request->query('filter', 'All');
         $view   = $request->query('view') === 'grid' ? 'grid' : 'table';
+        $search = trim((string) $request->query('q', ''));
 
         $query = Member::orderBy('name');
 
@@ -34,6 +35,18 @@ class MemberController extends Controller
             $query->where('plan', $filter);
         } else {
             $filter = 'All'; // unknown value in the URL
+        }
+
+        // Search by name, contact number, or QR code (works together with the filter chips).
+        // Grouped in one closure so the OR conditions don't break the filter above.
+        if ($search !== '') {
+            $term = '%'.addcslashes($search, '\\%_').'%';
+
+            $query->where(function ($q) use ($term) {
+                $q->where('name', 'like', $term)
+                  ->orWhere('contact', 'like', $term)
+                  ->orWhere('qr_code', 'like', $term);
+            });
         }
 
         // Ten a page in both views, like every other list.
@@ -63,6 +76,7 @@ class MemberController extends Controller
             'members' => $members,
             'filter' => $filter,
             'view' => $view,
+            'search' => $search,
             'pending' => Member::pending()->oldest()->get(),
             'plans' => $plans,
             'methods' => Payment::METHODS,
