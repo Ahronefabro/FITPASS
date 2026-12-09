@@ -33,6 +33,28 @@ class CheckInController extends Controller
             ],
         ]);
     }
+    public function preview(Request $request)
+{
+    $query = CheckIn::with('member')
+        ->when(! $request->boolean('all'), fn ($q) => $q->whereDate('time_in', today()));
+
+    $total = (clone $query)->count();
+
+    $rows = $query->latest('time_in')->limit(200)->get()->map(fn ($log) => [
+        $log->person_name,
+        $log->plan_label,
+        $log->time_in->format('Y-m-d g:i A'),
+        $log->time_out?->format('Y-m-d g:i A') ?? '',
+        $log->method,
+        $log->time_out ? 'Checked Out' : 'In Gym',
+    ])->values();
+
+    return response()->json([
+        'columns' => ['Member', 'Plan', 'Time in', 'Time out', 'Method', 'Status'],
+        'rows'    => $rows,
+        'total'   => $total,
+    ]);
+}
 
     public function store(Request $request)
     {

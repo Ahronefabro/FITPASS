@@ -80,6 +80,7 @@ Route::middleware(['auth', 'portal:owner'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'dashboard'])->name('dashboard');
     Route::get('/analytics', [DashboardController::class, 'analytics'])->name('analytics');
     Route::get('/reports', [ReportController::class, 'index'])->name('reports');
+    Route::get('/reports/preview', [ReportController::class, 'preview'])->name('reports.preview');
     Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
     Route::get('/audit-logs', [DashboardController::class, 'auditLogs'])->name('audit-logs');
 
@@ -97,6 +98,7 @@ Route::middleware(['auth', 'portal:owner'])->group(function () {
 
     Route::get('/check-ins', [CheckInController::class, 'index'])->name('checkins.index');
     Route::post('/check-ins', [CheckInController::class, 'store'])->name('checkins.store');
+    Route::get('/check-ins/preview', [CheckInController::class, 'preview'])->name('checkins.preview');
     Route::get('/check-ins/export', [CheckInController::class, 'export'])->name('checkins.export');
 
     // The same notifications the staff see, inside the owner portal.

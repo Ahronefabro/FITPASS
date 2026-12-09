@@ -62,6 +62,31 @@ class ReportController extends Controller
         ]);
     }
 
+    /** The same payments as the CSV, as JSON, for the preview dialog. */
+    public function preview(Request $request)
+    {
+        $period = $this->period($request);
+        $payments = $this->payments($period);
+
+        $total = (clone $payments)->count();
+
+        $rows = (clone $payments)->with('member')->latest('paid_on')->latest('id')->limit(200)->get()
+            ->map(fn ($payment) => [
+                $payment->paid_on->format('M j, Y'),
+                $payment->member?->name ?? $payment->name,
+                $payment->kind,
+                $payment->kind === 'Walk-in' ? 'Walk-in' : ($payment->member?->plan ?? 'Other'),
+                $payment->method,
+                '₱'.number_format((float) $payment->amount, 2),
+            ])->values();
+
+        return response()->json([
+            'columns' => ['Date', 'Name', 'Type', 'Plan', 'Method', 'Amount'],
+            'rows' => $rows,
+            'total' => $total,
+        ]);
+    }
+
     /** The payments of the chosen period as a spreadsheet. */
     public function export(Request $request)
     {
