@@ -25,11 +25,23 @@
         @elseif ($view === 'grid')
             <div class="tiles">
                 @foreach ($members as $member)
-                    <div class="tile">
-                        <b>{{ $member->name }}</b>
-                        <small>{{ $member->plan }} • {{ $member->membership_type }}</small>
-                        <span @class(['badge', $tones[$member->status]])>{{ $member->status }}</span>
-                    </div>
+                    {{-- The same details as the table: plan, type, joined and expires. --}}
+                    <article class="tile tile--card">
+                        <div class="tile__top">
+                            <span class="avatar">{{ $member->initials }}</span>
+                            <div class="tile__id">
+                                <b>{{ $member->name }}</b>
+                                <small>{{ $member->plan }}</small>
+                            </div>
+                            <span @class(['badge', $tones[$member->status]])>{{ $member->status }}</span>
+                        </div>
+
+                        <dl class="tile__info">
+                            <div><dt>Type</dt><dd>{{ $member->membership_type }}</dd></div>
+                            <div><dt>Joined</dt><dd>{{ $member->joined_at->format('M j, Y') }}</dd></div>
+                            <div><dt>Expires</dt><dd>@include('staff.partials.expiry')</dd></div>
+                        </dl>
+                    </article>
                 @endforeach
             </div>
         @else

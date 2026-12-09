@@ -315,20 +315,6 @@
             transition: border-color .15s, background .15s, transform .15s;
         }
         .member-list .tile:hover { border-color: rgba(34,197,94,.35); background: rgba(255,255,255,.055); transform: translateY(-2px); }
-        .tile__top { display: flex; align-items: center; gap: 12px; }
-        .tile .avatar { flex: none; width: 46px; height: 46px; font-size: 15px; overflow: hidden; }
-        .tile .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .tile__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-        .tile__id b { color: #fff; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .tile__id small { color: #8b93a1; font-size: 13px; }
-        .tile__info {
-            display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 12px 0;
-            border-top: 1px solid rgba(255,255,255,.08); border-bottom: 1px solid rgba(255,255,255,.08);
-        }
-        .tile__info dt { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8b93a1; }
-        .tile__info dd { margin: 0; font-size: 14px; color: #e5e7eb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .tile__actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
-        .tile__actions form { margin: 0; }
 
         /* Renew dialog */
         .renew-who { display: flex; flex-direction: column; gap: 2px; margin: 0 0 14px; }

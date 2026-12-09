@@ -188,6 +188,15 @@ class StaffPortalTest extends TestCase
                 ->assertSee('expiry orange', false)
                 ->assertSee('expiry red', false);
         }
+
+        // The owner's grid cards carry the same details as the owner's table.
+        $this->actingAs($this->owner())
+            ->get(route('members.index', ['view' => 'grid']))->assertOk()
+            ->assertSee('tile--card', false)
+            ->assertSeeInOrder(['Type', 'Monthly', 'Joined', 'Expires'])
+            ->assertSee(today()->addDays(3)->format('M j, Y'))
+            ->assertSee('in 3 days')
+            ->assertSee('2 days ago');
     }
 
     public function test_the_dashboard_accepts_each_chart_range(): void
