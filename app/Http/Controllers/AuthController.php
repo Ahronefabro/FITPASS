@@ -31,14 +31,14 @@ class AuthController extends Controller
 
         // Check the password and the role before signing anyone in, so an
         // account that belongs to no portal never holds a session at all. One
-        // message for every failure keeps the form from confirming which names
+        // message for every failure keeps the form from confirming which usernames
         // exist or which role an account carries.
         $user = Auth::validate($credentials) ? Auth::getLastAttempted() : null;
         $portal = Portal::forRole($user?->role);
 
         if ($user === null || $portal === null) {
             throw ValidationException::withMessages([
-                'username' => 'Wrong name or password.',
+                'username' => 'Wrong username or password.',
             ]);
         }
 

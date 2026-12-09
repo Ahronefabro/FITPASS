@@ -112,7 +112,7 @@ class PortalAccessTest extends TestCase
         ])->map(fn (array $credentials) => $this->post(route('login'), $credentials)->exception?->errors());
 
         $this->assertCount(1, $messages->unique());
-        $this->assertSame(['username' => ['Wrong name or password.']], $messages->first());
+        $this->assertSame(['username' => ['Wrong username or password.']], $messages->first());
     }
 
     // -----------------------------------------------------------------
