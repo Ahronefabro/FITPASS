@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Cache;
 
 class StaffNotification extends Model
 {
@@ -23,9 +23,9 @@ class StaffNotification extends Model
         'info' => ['info', 'blue'],
     ];
 
-    protected $fillable = ['title', 'body', 'kind', 'level', 'read_at', 'owner_read_at'];
+    protected $fillable = ['title', 'body', 'kind', 'level', 'read_at'];
 
-    protected $casts = ['read_at' => 'datetime', 'owner_read_at' => 'datetime'];
+    protected $casts = ['read_at' => 'datetime'];
 
     /**
      * Posts a notification for the staff. [$method] is how the visit was
@@ -59,34 +59,97 @@ class StaffNotification extends Model
     }
 
     /**
-     * Each portal keeps its own read state, so marking a notification read in
-     * one portal leaves it unread in the other. [$portal] is 'staff' or 'owner'.
+     * Staff and owner read the same notifications, but each portal keeps its
+     * own read state, so marking them read in one leaves them unread in the
+     * other. [$portal] is 'staff' or 'owner'.
      *
-     * Until the migration adding owner_read_at has run on a server, the owner
-     * shares the staff's read_at as before, so a deploy that lands ahead of its
-     * migration does not take the owner pages down.
+     * The staff's state is the read_at column. The owner's is kept outside the
+     * table, in the cache store (the database cache table), so the notifications
+     * table keeps its original columns: every id up to 'through' was marked
+     * read with Mark all as read, and 'ids' are ones marked read one by one since.
      */
-    public static function readColumn(string $portal): string
+    private const OWNER_READ = 'staff_notifications.owner_read';
+
+    /** @return array{through: int, ids: list<int>} */
+    private static function ownerRead(): array
     {
-        return $portal === 'owner' && self::ownerColumnExists() ? 'owner_read_at' : 'read_at';
+        $read = Cache::get(self::OWNER_READ);
+
+        // First use (or after the cache was cleared): start the owner from what
+        // is read now, so old notifications do not all turn unread at once.
+        if (! is_array($read)) {
+            // Everything below the oldest unread one, plus any read ones above it.
+            $oldestUnread = static::whereNull('read_at')->min('id');
+            $through = $oldestUnread === null ? (int) static::max('id') : (int) $oldestUnread - 1;
+            self::saveOwnerRead($through, static::whereNotNull('read_at')->where('id', '>', $through)->pluck('id')->map(fn ($id) => (int) $id)->all());
+
+            return self::ownerRead();
+        }
+
+        return [
+            'through' => (int) ($read['through'] ?? 0),
+            'ids' => array_map('intval', $read['ids'] ?? []),
+        ];
     }
 
-    // Asked once per request; the answer does not change while a page loads.
-    private static ?bool $ownerColumnExists = null;
-
-    private static function ownerColumnExists(): bool
+    private static function saveOwnerRead(int $through, array $ids): void
     {
-        return self::$ownerColumnExists ??= Schema::hasColumn((new static)->getTable(), 'owner_read_at');
+        // Ids at or below the mark-all point are covered by it already.
+        $ids = array_values(array_unique(array_filter($ids, fn ($id) => $id > $through)));
+        Cache::forever(self::OWNER_READ, ['through' => $through, 'ids' => $ids]);
     }
 
     public function scopeUnreadIn(Builder $query, string $portal): void
     {
-        $query->whereNull(self::readColumn($portal));
+        if ($portal !== 'owner') {
+            $query->whereNull('read_at');
+
+            return;
+        }
+
+        $read = self::ownerRead();
+        $query->where($this->qualifyColumn('id'), '>', $read['through'])
+            ->when($read['ids'], fn ($query) => $query->whereNotIn($this->qualifyColumn('id'), $read['ids']));
     }
 
     public function isReadIn(string $portal): bool
     {
-        return $this->{self::readColumn($portal)} !== null;
+        if ($portal !== 'owner') {
+            return $this->read_at !== null;
+        }
+
+        $read = self::ownerRead();
+
+        return $this->id <= $read['through'] || in_array($this->id, $read['ids'], true);
+    }
+
+    public function markReadIn(string $portal): void
+    {
+        if ($portal !== 'owner') {
+            self::ownerRead(); // set the owner's state up first, from read_at as it is now
+            $this->read_at ??= now();
+            $this->save();
+
+            return;
+        }
+
+        if (! $this->isReadIn('owner')) {
+            $read = self::ownerRead();
+            self::saveOwnerRead($read['through'], [...$read['ids'], $this->id]);
+        }
+    }
+
+    public static function markAllReadIn(string $portal): void
+    {
+        if ($portal !== 'owner') {
+            self::ownerRead(); // set the owner's state up first, from read_at as it is now
+            static::unreadIn('staff')->update(['read_at' => now()]);
+
+            return;
+        }
+
+        // Everything up to the newest notification; newer ones arrive unread.
+        self::saveOwnerRead((int) static::max('id'), []);
     }
 
     public function getIconAttribute(): string

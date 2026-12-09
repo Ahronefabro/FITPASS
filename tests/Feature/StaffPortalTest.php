@@ -612,7 +612,10 @@ class StaffPortalTest extends TestCase
         $this->getJson(route('notifications.count'))->assertJson(['count' => 1]);
 
         $this->post(route('notifications.read-one', $note))->assertRedirect();
-        $this->assertNotNull($note->fresh()->owner_read_at);
+        $this->assertTrue($note->fresh()->isReadIn('owner'));
+        // The owner reading it leaves it unread for the staff, and adds no column.
+        $this->assertNull($note->fresh()->read_at);
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('staff_notifications', 'owner_read_at'));
     }
 
     public function test_staff_cannot_open_the_owner_notifications(): void

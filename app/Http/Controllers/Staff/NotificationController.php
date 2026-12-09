@@ -52,17 +52,14 @@ class NotificationController extends Controller
 
     public function markRead(Request $request, StaffNotification $notification)
     {
-        $column = StaffNotification::readColumn($this->portal($request));
-        $notification->{$column} ??= now();
-        $notification->save();
+        $notification->markReadIn($this->portal($request));
 
         return back();
     }
 
     public function markAllRead(Request $request)
     {
-        $portal = $this->portal($request);
-        StaffNotification::unreadIn($portal)->update([StaffNotification::readColumn($portal) => now()]);
+        StaffNotification::markAllReadIn($this->portal($request));
 
         return back()->with('status', 'All notifications marked as read');
     }
