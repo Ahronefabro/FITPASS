@@ -171,6 +171,25 @@ class StaffPortalTest extends TestCase
             ->assertSee('filter=Regular&amp;view=grid&amp;page=2', false);
     }
 
+    public function test_staff_see_each_members_expiry_date(): void
+    {
+        $this->member(['name' => 'Soon Lifter', 'contact' => '09170000101', 'expires_at' => today()->addDays(3)]);
+        $this->member(['name' => 'Lapsed Lifter', 'contact' => '09170000102', 'expires_at' => today()->subDays(2)]);
+
+        $this->actingAs($this->staff());
+
+        foreach (['table', 'grid'] as $view) {
+            $this->get(route('staff.members', ['view' => $view]))->assertOk()
+                ->assertSee('Expires')
+                ->assertSee(today()->addDays(3)->format('M j, Y'))
+                ->assertSee('in 3 days')
+                ->assertSee(today()->subDays(2)->format('M j, Y'))
+                ->assertSee('2 days ago')
+                ->assertSee('expiry orange', false)
+                ->assertSee('expiry red', false);
+        }
+    }
+
     public function test_the_dashboard_accepts_each_chart_range(): void
     {
         $this->actingAs($this->staff());

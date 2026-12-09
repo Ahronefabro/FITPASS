@@ -93,6 +93,7 @@
                         <dl class="tile__info">
                             <div><dt>Contact</dt><dd>{{ $member->contact ?: '----' }}</dd></div>
                             <div><dt>Code</dt><dd><code>{{ $member->qr_code }}</code></dd></div>
+                            <div><dt>Expires</dt><dd>@include('staff.partials.expiry')</dd></div>
                         </dl>
 
                         <div class="tile__actions">
@@ -122,7 +123,7 @@
         @else
             <div class="table-wrap">
                 <table>
-                    <tr><th>Name</th><th>Type</th><th>Contact</th><th>Code</th><th>Status</th><th class="right">Action</th></tr>
+                    <tr><th>Name</th><th>Type</th><th>Contact</th><th>Code</th><th>Expires</th><th>Status</th><th class="right">Action</th></tr>
                     @foreach ($members as $member)
                         <tr>
                             <td>
@@ -140,6 +141,7 @@
                             <td>{{ $member->plan }}</td>
                             <td>{{ $member->contact ?: '----' }}</td>
                             <td><code>{{ $member->qr_code }}</code></td>
+                            <td>@include('staff.partials.expiry')</td>
                             <td><span @class(['badge', $tones[$member->status] ?? 'red'])>{{ $member->status }}</span></td>
                             <td class="right">
                                 <button class="icon-btn" title="Show QR code" data-open="member-qr"

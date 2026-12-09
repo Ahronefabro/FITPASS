@@ -195,6 +195,22 @@ class Member extends Authenticatable
         return $this->expires_at->lte(today()->addDays(7)) ? 'Expiring soon' : 'Active';
     }
 
+    /** How far off the expiry date is, for the staff lists: "in 5 days", "today", "3 days ago". */
+    public function getExpiresInAttribute(): ?string
+    {
+        if ($this->expires_at === null) {
+            return null;
+        }
+
+        $days = (int) today()->diffInDays($this->expires_at, false);
+
+        return match (true) {
+            $days === 0 => 'today',
+            $days > 0 => 'in '.$days.' '.str('day')->plural($days),
+            default => abs($days).' '.str('day')->plural(abs($days)).' ago',
+        };
+    }
+
     public function getInitialsAttribute(): string
     {
         return str($this->name)->explode(' ')->filter()->take(2)

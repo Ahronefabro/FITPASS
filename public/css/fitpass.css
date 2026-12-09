@@ -584,3 +584,8 @@ a.pager__btn:hover { border-color: #22c55e; color: #22c55e; }
 .range-cal-actions .btn:disabled { opacity: .4; cursor: not-allowed; }
 @media (max-width: 560px) { .range-pop { width: calc(100vw - 32px); } }
 
+
+/* Member expiry date on the staff Members page, with how far off it is. */
+.expiry { display: inline-flex; flex-direction: column; line-height: 1.3; white-space: nowrap; }
+.expiry small { color: var(--grey); font-size: 11px; }
+.expiry.orange small, .expiry.red small { color: inherit; opacity: .8; }
