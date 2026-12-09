@@ -5,36 +5,24 @@ namespace App\Http\Controllers\Staff;
 use App\Http\Controllers\Controller;
 use App\Models\CheckIn;
 use App\Models\Member;
+use App\Support\DateRange;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 class DashboardController extends Controller
 {
-    private const RANGES = [
-        'this_week' => 'This Week',
-        'last_week' => 'Last Week',
-        'this_month' => 'This Month',
-        'last_month' => 'Last Month',
-    ];
-
     public function index(Request $request)
     {
-        $range = $request->query('range');
-        if (! in_array($range, array_keys(self::RANGES), true)) {
-            $range = 'this_week';
-        }
+        // A preset or a From–To picked on the date picker, default This Week.
+        // Short ranges plot days, a month or so weeks, longer ones months.
+        $presets = DateRange::presets(withYear: false);
+        $range = DateRange::fromQuery($request, $presets) ?? DateRange::preset('this_week');
+        $start = $range->start;
+        $end = $range->end;
 
-        // Work out the chart window: week ranges plot days, month ranges plot weeks.
-        $monthly = str_ends_with($range, 'month');
-        $start = $monthly ? now()->startOfMonth() : now()->startOfWeek();
-        if (str_starts_with($range, 'last')) {
-            $start = $monthly ? $start->subMonth() : $start->subWeek();
-        }
-        $end = $monthly ? $start->copy()->endOfMonth() : $start->copy()->endOfWeek();
-
-        $days = collect(CarbonPeriod::create($start, $end)->toArray());
-        $label = fn ($day) => $monthly ? 'Week '.(intdiv($day->day - 1, 7) + 1) : $day->format('M j');
+        $days = collect(CarbonPeriod::create($start->copy()->startOfDay(), $end->copy()->startOfDay())->toArray());
+        $label = fn ($day) => $range->bucket($day);
 
         $ins = $this->series($days, $label, $this->dailyCounts('time_in', $start, $end));
         $outs = $this->series($days, $label, $this->dailyCounts('time_out', $start, $end));
@@ -54,7 +42,6 @@ class DashboardController extends Controller
                 ['Active Members', Member::active()->count(), Member::expiringSoon()->count().' expiring soon'],
             ],
             'recent' => $log->take(5),
-            'ranges' => self::RANGES,
             'range' => $range,
             'labels' => $ins->keys(),
             'inPoints' => $this->points($ins, $peak),

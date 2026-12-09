@@ -180,6 +180,46 @@ class StaffPortalTest extends TestCase
         }
     }
 
+    public function test_the_dashboard_charts_a_custom_date_range(): void
+    {
+        $member = $this->member();
+        CheckIn::create(['member_id' => $member->id, 'time_in' => today()->subDays(3)->setTime(9, 0), 'method' => 'QR Code']);
+        CheckIn::create(['member_id' => $member->id, 'time_in' => today()->subDays(30)->setTime(9, 0), 'method' => 'QR Code']); // outside the range
+
+        $this->actingAs($this->staff());
+        $from = today()->subDays(5);
+
+        $this->get(route('staff.dashboard', ['from' => $from->toDateString(), 'to' => today()->toDateString()]))
+            ->assertOk()
+            ->assertSee('data-range-picker', false)
+            ->assertViewHas('range', fn ($range) => $range->isCustom() && $range->days() === 6)
+            ->assertViewHas('labels', fn ($labels) => $labels->first() === $from->format('M j') && $labels->count() === 6)
+            ->assertViewHas('peak', 1);
+
+        // Nonsense dates fall back to This Week.
+        $this->get(route('staff.dashboard', ['from' => '2026-02-30', 'to' => 'tomorrow']))
+            ->assertOk()
+            ->assertViewHas('range', fn ($range) => $range->key === 'this_week');
+    }
+
+    public function test_the_owner_dashboard_remembers_a_custom_range_for_the_revenue_card(): void
+    {
+        Payment::create(['name' => 'Walk-in Guest', 'paid_on' => today()->subDays(2), 'kind' => 'Walk-in', 'amount' => 300, 'method' => 'Cash']);
+        Payment::create(['name' => 'Earlier', 'paid_on' => today()->subDays(40), 'kind' => 'Walk-in', 'amount' => 999, 'method' => 'Cash']);
+
+        $this->actingAs($this->owner());
+        $from = today()->subDays(6)->toDateString();
+        $to = today()->toDateString();
+
+        $this->get(route('dashboard', ['from' => $from, 'to' => $to]))->assertOk()
+            ->assertViewHas('range', fn ($range) => $range->isCustom())
+            ->assertViewHas('chart', fn ($chart) => $chart->count() === 7)
+            ->assertSee('₱300');
+
+        // Analytics shows the revenue for the same remembered range.
+        $this->get(route('analytics'))->assertOk()->assertSee('₱300');
+    }
+
     public function test_a_manual_time_in_then_out_opens_and_closes_one_visit(): void
     {
         $member = $this->member();

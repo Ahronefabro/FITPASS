@@ -7,43 +7,33 @@ use App\Models\CheckIn;
 use App\Models\Member;
 use App\Models\Payment;
 use App\Models\Plan;
+use App\Support\DateRange;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
 {
-    private const RANGES = [
-        'this_week' => 'This Week',
-        'last_week' => 'Last Week',
-        'this_month' => 'This Month',
-        'last_month' => 'Last Month',
-        'this_year' => 'This Year',
-    ];
-
     /** Revenue that belongs to no plan, and its chart colour. */
     private const EXTRA_REVENUE = ['Walk-in' => '#9E9E9E', 'Other' => '#616161'];
 
     public function dashboard(Request $request)
     {
-        // A range picked in the dropdown is remembered in the session, so the
-        // Analytics page can show the same one. Without a pick, use the last
-        // remembered range, or This Month.
-        $picked = $request->query('range');
-        if (in_array($picked, array_keys(self::RANGES), true)) {
-            session(['dashboard_range' => $picked]);
+        // A range picked on the date picker (a preset or From–To) is remembered
+        // in the session, so the Analytics page can show the same one. Without
+        // a pick, use the last remembered range, or This Month.
+        $presets = DateRange::presets();
+        if ($picked = DateRange::fromQuery($request, $presets)) {
+            session(['dashboard_range' => $picked->toSession()]);
         }
         $range = $this->currentRange();
+        $start = $range->start;
+        $end = $range->end;
 
-        // Work out the date window for the chart.
-        $yearly = $range === 'this_year';
-        $monthly = str_ends_with($range, 'month');
-        [$start, $end] = $this->rangeWindow($range);
-
-        // Week ranges show one bar per day; month ranges one per week; the year one per month.
+        // Short ranges show one bar per day; a month or so one per week; longer ones one per month.
         $perDay = $this->dailyCounts($start, $end);
-        $chart = collect(CarbonPeriod::create($start, $end)->toArray())
-            ->groupBy(fn ($day) => $yearly ? $day->format('M') : ($monthly ? 'Week '.(intdiv($day->day - 1, 7) + 1) : $day->format('M j')))
+        $chart = collect(CarbonPeriod::create($start->copy()->startOfDay(), $end->copy()->startOfDay())->toArray())
+            ->groupBy(fn ($day) => $range->bucket($day))
             ->map(fn ($days) => $days->sum(fn ($day) => $perDay[$day->toDateString()] ?? 0));
 
         // Share of members on each plan, drawn as a pie.
@@ -51,15 +41,14 @@ class DashboardController extends Controller
         $counts = Member::selectRaw('plan, COUNT(*) as total')->groupBy('plan')->pluck('total', 'plan');
         $byPlan = $this->pieSlices($colours, $counts);
 
-        // The revenue card follows the same range as the Check-ins Overview dropdown.
+        // The revenue card follows the same range as the Check-ins Overview.
         // (summaryCards() puts the revenue card 4th, so it is index 3.)
         $cards = $this->summaryCards();
-        $cards[3] = $this->revenueCard($range, $start, $end, $yearly ? $this->monthlyRevenue($start->year) : null);
+        $cards[3] = $this->revenueCard($range);
 
         return view('owner.dashboard', [
             'cards' => $cards,
             'recent' => CheckIn::with('member')->latest('time_in')->take(5)->get(),
-            'ranges' => self::RANGES,
             'range' => $range,
             'chart' => $chart,
             'topDays' => CheckIn::selectRaw('DATE(time_in) as day, COUNT(*) as total')
@@ -70,51 +59,36 @@ class DashboardController extends Controller
         ]);
     }
 
-    /** The range chosen on the Dashboard dropdown (remembered in the session), default This Month. */
-    private function currentRange(): string
+    /** The range chosen on the Dashboard (remembered in the session), default This Month. */
+    private function currentRange(): DateRange
     {
-        $range = session('dashboard_range');
-
-        return in_array($range, array_keys(self::RANGES), true) ? $range : 'this_month';
-    }
-
-    /** The first and last day covered by a range key. */
-    private function rangeWindow(string $range): array
-    {
-        $yearly = $range === 'this_year';
-        $monthly = str_ends_with($range, 'month');
-        $start = $yearly ? now()->startOfYear() : ($monthly ? now()->startOfMonth() : now()->startOfWeek());
-        if (str_starts_with($range, 'last')) {
-            $start = $monthly ? $start->subMonth() : $start->subWeek();
-        }
-        $end = $yearly ? $start->copy()->endOfYear() : ($monthly ? $start->copy()->endOfMonth() : $start->copy()->endOfWeek());
-
-        return [$start, $end];
+        return DateRange::fromSession(session('dashboard_range'), DateRange::presets())
+            ?? DateRange::preset('this_month');
     }
 
     /** The revenue card for the selected range: [title, amount, small line]. */
-    private function revenueCard(string $range, $start, $end, $monthlyRevenue = null): array
+    private function revenueCard(DateRange $range): array
     {
         // whereDate works whether paid_on is a date or a datetime column.
-        $total = Payment::whereDate('paid_on', '>=', $start->toDateString())
-            ->whereDate('paid_on', '<=', $end->toDateString())
+        $total = Payment::whereDate('paid_on', '>=', $range->start->toDateString())
+            ->whereDate('paid_on', '<=', $range->end->toDateString())
             ->sum('amount');
 
-        if ($range === 'this_year') {
+        if ($range->key === 'this_year') {
             // The year shows its best-selling month.
-            $top = $monthlyRevenue?->filter()->sortDesc();
-            $note = $top && $top->isNotEmpty()
+            $top = $this->monthlyRevenue($range->start->year)->filter()->sortDesc();
+            $note = $top->isNotEmpty()
                 ? 'Top month: '.$top->keys()->first().' (₱'.number_format($top->first()).')'
                 : 'No payments yet';
-        } elseif (str_starts_with($range, 'this')) {
+        } elseif (! $range->isCustom() && ! $range->isPast()) {
             // Current week / month show today's takings.
             $note = '₱'.number_format(Payment::whereDate('paid_on', today())->sum('amount')).' today';
         } else {
-            // Past ranges show which dates they cover.
-            $note = $start->format('M j').' – '.$end->format('M j');
+            // Past and custom ranges show which dates they cover.
+            $note = $range->dates();
         }
 
-        return ['Revenue '.self::RANGES[$range], '₱'.number_format($total), $note];
+        return [$range->isCustom() ? 'Revenue' : 'Revenue '.$range->label(), '₱'.number_format($total), $note];
     }
 
     /** Revenue for each month of a year, Jan to Dec, e.g. ['Jan' => 1200.0, 'Feb' => 0.0, ...]. */
@@ -226,10 +200,8 @@ class DashboardController extends Controller
         });
 
         // The revenue card uses the same range as the Dashboard dropdown.
-        $range = $this->currentRange();
-        [$rangeStart, $rangeEnd] = $this->rangeWindow($range);
         $cards = $this->summaryCards();
-        $cards[3] = $this->revenueCard($range, $rangeStart, $rangeEnd, $range === 'this_year' ? $this->monthlyRevenue($rangeStart->year) : null);
+        $cards[3] = $this->revenueCard($this->currentRange());
 
         return view('owner.analytics', [
             'cards' => $cards,

@@ -27,18 +27,12 @@
         <section class="panel">
             <div class="panel-head">
                 <h2 class="icon-title"><span class="material-symbols-outlined">bar_chart</span>Check-ins Overview</h2>
-                <form>
-                    <select name="range" onchange="this.form.submit()">
-                        @foreach ($ranges as $key => $label)
-                            <option value="{{ $key }}" @selected($range === $key)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </form>
+                @include('partials.range-picker', ['action' => route('dashboard')])
             </div>
             @include('partials.axis-chart', [
                 'data' => $chart,
                 'yTitle' => 'Check-ins',
-                'xTitle' => $range === 'this_year' ? 'Month' : (str_ends_with($range, 'month') ? 'Week' : 'Day'),
+                'xTitle' => $range->axisTitle(),
             ])
         </section>
     </div>
