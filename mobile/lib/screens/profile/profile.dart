@@ -542,7 +542,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildDetailLine('Username', username),
+          _buildDetailLine('Full Name', username),
           const SizedBox(height: 10),
           _buildDetailLine('Email', email),
           const SizedBox(height: 10),

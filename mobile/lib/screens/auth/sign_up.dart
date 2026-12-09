@@ -30,7 +30,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   static const Color _greenColor = Color(0xFF4CD964);
   static const Color _hintColor = Color(0xFF8A8A8A);
 
-  final _usernameController = TextEditingController();
+  final _fullNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -66,7 +66,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
   @override
   void dispose() {
-    _usernameController.dispose();
+    _fullNameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
     _passwordController.dispose();
@@ -81,10 +81,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     final password = _passwordController.text.trim();
     final confirmPassword = _confirmPasswordController.text.trim();
 
-    if (_usernameController.text.trim().isEmpty ||
+    if (_fullNameController.text.trim().isEmpty ||
         email.isEmpty ||
         password.isEmpty) {
-      _showMessage('Please fill in your name, email and password.');
+      _showMessage('Please fill in your full name, email and password.');
       return;
     }
     if (password.length < 8) {
@@ -107,7 +107,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     setState(() => _isLoading = true);
     try {
       final message = await Api.register(
-        name: _usernameController.text.trim(),
+        name: _fullNameController.text.trim(),
         email: email,
         contact: _phoneController.text.trim(),
         plan: _selectedMemberType!,
@@ -166,8 +166,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               ),
               const SizedBox(height: 32),
               _buildTextField(
-                hint: 'Username',
-                controller: _usernameController,
+                hint: 'Full Name',
+                controller: _fullNameController,
+                textCapitalization: TextCapitalization.words,
               ),
               const SizedBox(height: 16),
               _buildTextField(hint: 'Email', controller: _emailController),
@@ -330,6 +331,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     bool obscureText = false,
     bool isPassword = false,
     VoidCallback? onToggleObscure,
+    TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
     return Container(
       height: 54,
@@ -341,6 +343,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       child: TextField(
         controller: controller,
         obscureText: obscureText,
+        textCapitalization: textCapitalization,
         textAlignVertical: TextAlignVertical.center,
         style: const TextStyle(color: Colors.white, fontSize: 14),
         decoration: InputDecoration(
