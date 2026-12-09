@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 
 class StaffNotification extends Model
 {
@@ -60,10 +61,22 @@ class StaffNotification extends Model
     /**
      * Each portal keeps its own read state, so marking a notification read in
      * one portal leaves it unread in the other. [$portal] is 'staff' or 'owner'.
+     *
+     * Until the migration adding owner_read_at has run on a server, the owner
+     * shares the staff's read_at as before, so a deploy that lands ahead of its
+     * migration does not take the owner pages down.
      */
     public static function readColumn(string $portal): string
     {
-        return $portal === 'owner' ? 'owner_read_at' : 'read_at';
+        return $portal === 'owner' && self::ownerColumnExists() ? 'owner_read_at' : 'read_at';
+    }
+
+    // Asked once per request; the answer does not change while a page loads.
+    private static ?bool $ownerColumnExists = null;
+
+    private static function ownerColumnExists(): bool
+    {
+        return self::$ownerColumnExists ??= Schema::hasColumn((new static)->getTable(), 'owner_read_at');
     }
 
     public function scopeUnreadIn(Builder $query, string $portal): void
