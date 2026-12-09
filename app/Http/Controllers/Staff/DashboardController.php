@@ -26,7 +26,7 @@ class DashboardController extends Controller
 
         $ins = $this->series($days, $label, $this->dailyCounts('time_in', $start, $end));
         $outs = $this->series($days, $label, $this->dailyCounts('time_out', $start, $end));
-        $peak = max($ins->max(), $outs->max(), 1);
+        $peak = (int) max($ins->max() ?? 0, $outs->max() ?? 0);
 
         $inToday = CheckIn::whereDate('time_in', today())->count();
         $inBefore = CheckIn::whereDate('time_in', today()->subDay())->count();
@@ -43,9 +43,9 @@ class DashboardController extends Controller
             ],
             'recent' => $log->take(5),
             'range' => $range,
-            'labels' => $ins->keys(),
-            'inPoints' => $this->points($ins, $peak),
-            'outPoints' => $this->points($outs, $peak),
+            // Check-ins and check-outs per day / week / month, drawn as paired bars.
+            'ins' => $ins,
+            'outs' => $outs,
             'peak' => $peak,
             'totals' => [
                 'Total Check-Ins' => $log->where('action', 'Check In')->count(),
@@ -71,16 +71,6 @@ class DashboardController extends Controller
     {
         return $days->groupBy($label)
             ->map(fn ($bucket) => $bucket->sum(fn ($day) => $counts[$day->toDateString()] ?? 0));
-    }
-
-    /** A polyline across a 100x100 box, so the chart stretches to any width. */
-    private function points(Collection $series, int $peak): string
-    {
-        $last = max($series->count() - 1, 1);
-
-        return $series->values()
-            ->map(fn ($value, $i) => round($i / $last * 100, 2).','.round(100 - $value / $peak * 100, 2))
-            ->implode(' ');
     }
 
     private function change(int $now, int $before): string

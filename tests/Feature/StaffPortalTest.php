@@ -193,7 +193,7 @@ class StaffPortalTest extends TestCase
             ->assertOk()
             ->assertSee('data-range-picker', false)
             ->assertViewHas('range', fn ($range) => $range->isCustom() && $range->days() === 6)
-            ->assertViewHas('labels', fn ($labels) => $labels->first() === $from->format('M j') && $labels->count() === 6)
+            ->assertViewHas('ins', fn ($ins) => $ins->keys()->first() === $from->format('M j') && $ins->count() === 6 && $ins->sum() === 1)
             ->assertViewHas('peak', 1);
 
         // Nonsense dates fall back to This Week.

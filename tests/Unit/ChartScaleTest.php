@@ -29,4 +29,25 @@ class ChartScaleTest extends TestCase
         $this->assertSame('₱10k', ChartScale::label(10000, true));
         $this->assertSame('1,200', ChartScale::label(1200));
     }
+
+    public function test_the_smooth_line_passes_through_each_point_and_stays_in_the_box(): void
+    {
+        // A busy day, then two days with nothing: the curve must not dip below zero (y 100).
+        $path = ChartScale::smoothPath([[10, 20], [30, 100], [50, 100], [70, 40]]);
+
+        $this->assertStringStartsWith('M 10 20', $path);
+        $this->assertStringEndsWith('70 40', $path);
+        $this->assertSame(3, substr_count($path, ' C '));
+
+        preg_match_all('/-?\d+(?:\.\d+)?/', $path, $numbers);
+        $ys = array_filter($numbers[0], fn ($n, $i) => $i % 2 === 1, ARRAY_FILTER_USE_BOTH);
+        $this->assertLessThanOrEqual(100, max($ys));
+        $this->assertGreaterThanOrEqual(0, min($ys));
+
+        // The flat stretch between the two zero days stays flat.
+        $this->assertStringContainsString('C 36.67 100, 43.33 100, 50 100', $path);
+
+        $this->assertSame('M 0 60 L 100 60', ChartScale::smoothPath([[50, 60]]));
+        $this->assertSame('', ChartScale::smoothPath([]));
+    }
 }

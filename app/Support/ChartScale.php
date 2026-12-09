@@ -62,4 +62,43 @@ final class ChartScale
             default => number_format($value),
         };
     }
+
+    /**
+     * An SVG path through [x, y] points (0–100 box, y downwards) as a smooth
+     * curve. Control points are kept inside the box, so the curve never dips
+     * below the baseline between two zero days or rises over the top.
+     */
+    public static function smoothPath(array $points): string
+    {
+        $points = array_values($points);
+        $n = count($points);
+        if ($n === 0) {
+            return '';
+        }
+        if ($n === 1) {
+            [$x, $y] = $points[0];
+
+            return "M 0 {$y} L 100 {$y}";
+        }
+
+        $clamp = fn (float $y) => round(max(0, min(100, $y)), 2);
+        $path = 'M '.$points[0][0].' '.$points[0][1];
+
+        // Catmull-Rom through each point, written as cubic Béziers.
+        for ($i = 0; $i < $n - 1; $i++) {
+            [$x0, $y0] = $points[max($i - 1, 0)];
+            [$x1, $y1] = $points[$i];
+            [$x2, $y2] = $points[$i + 1];
+            [$x3, $y3] = $points[min($i + 2, $n - 1)];
+
+            $c1x = round($x1 + ($x2 - $x0) / 6, 2);
+            $c1y = $clamp($y1 + ($y2 - $y0) / 6);
+            $c2x = round($x2 - ($x3 - $x1) / 6, 2);
+            $c2y = $clamp($y2 - ($y3 - $y1) / 6);
+
+            $path .= " C {$c1x} {$c1y}, {$c2x} {$c2y}, {$x2} {$y2}";
+        }
+
+        return $path;
+    }
 }

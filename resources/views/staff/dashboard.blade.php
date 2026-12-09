@@ -30,20 +30,17 @@
                 @include('partials.range-picker', ['action' => route('staff.dashboard')])
             </div>
 
-            <div class="spark">
-                <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-                    <polyline points="{{ $inPoints }}"></polyline>
-                    <polyline class="alt" points="{{ $outPoints }}"></polyline>
-                </svg>
-            </div>
-            <div class="spark-labels">
-                @foreach ($labels as $label)
-                    <span>{{ $label }}</span>
-                @endforeach
-            </div>
+            @include('partials.axis-chart', [
+                'type' => 'area',
+                'data' => $ins,
+                'pair' => $outs,
+                'names' => ['Check-ins', 'Check-outs'],
+                'yTitle' => 'Visits',
+                'xTitle' => $range->axisTitle(),
+            ])
             <div class="chart-key">
                 <span><i></i>Check-ins</span>
-                <span><i class="alt"></i>Check-outs</span>
+                <span><i class="alt dashed"></i>Check-outs</span>
                 <small>Peak {{ $peak }}</small>
             </div>
         </section>
